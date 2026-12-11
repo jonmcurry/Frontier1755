@@ -23,6 +23,7 @@
 #include "GAS/FrontierGameplayAbility.h"
 #include "GameplayEffect.h"
 #include "MotionWarpingComponent.h"
+#include "Progression/FrontierMasteryComponent.h"
 
 AFrontierCharacterBase::AFrontierCharacterBase(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UFrontierMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -33,6 +34,7 @@ AFrontierCharacterBase::AFrontierCharacterBase(const FObjectInitializer& ObjectI
 	AttributeSet = CreateDefaultSubobject<UFrontierAttributeSet>(TEXT("AttributeSet"));
 	EquipmentComponent = CreateDefaultSubobject<UFrontierEquipmentComponent>(TEXT("EquipmentComponent"));
 	BallisticsComponent = CreateDefaultSubobject<UFrontierBallisticsComponent>(TEXT("BallisticsComponent"));
+	MasteryComponent = CreateDefaultSubobject<UFrontierMasteryComponent>(TEXT("MasteryComponent"));
 	MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>(TEXT("MotionWarpingComponent"));
 
 	if (UCapsuleComponent* Capsule = GetCapsuleComponent())

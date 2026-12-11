@@ -32,6 +32,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Frontier|Smoke")
 	void SetSmokeRadiusCm(float InRadiusCm);
 
+	/** Actively scans ECC_Pawn within SmokeRadiusCm and syncs Status.ObscuredBySmoke on overlapping characters. */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|Smoke")
+	void RefreshObscuredActorsInRadius();
+
 	UFUNCTION(BlueprintPure, Category = "Frontier|Smoke")
 	float GetSmokeRadiusCm() const;
 

@@ -6,6 +6,7 @@
 #include "AbilitySystemGlobals.h"
 #include "Components/SphereComponent.h"
 #include "Core/FrontierGameplayTags.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "NiagaraComponent.h"
@@ -47,16 +48,7 @@ void AFrontierSmokeVolume::BeginPlay()
 		SmokeVFXComponent->Activate(true);
 	}
 
-	TArray<AActor*> InitialOverlappingActors;
-	SmokeSphere->GetOverlappingActors(InitialOverlappingActors);
-	for (AActor* OverlappingActor : InitialOverlappingActors)
-	{
-		if (IsValid(OverlappingActor) && OverlappingActor != this)
-		{
-			ObscuredActors.Add(OverlappingActor);
-			ApplySmokeTagToActor(OverlappingActor, true);
-		}
-	}
+	RefreshObscuredActorsInRadius();
 }
 
 void AFrontierSmokeVolume::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -79,6 +71,55 @@ void AFrontierSmokeVolume::SetSmokeRadiusCm(float InRadiusCm)
 	if (SmokeSphere)
 	{
 		SmokeSphere->SetSphereRadius(SmokeRadiusCm, true);
+	}
+
+	RefreshObscuredActorsInRadius();
+}
+
+void AFrontierSmokeVolume::RefreshObscuredActorsInRadius()
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	TArray<FOverlapResult> OverlapResults;
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(FrontierSmokeSphereScan), false, this);
+	World->OverlapMultiByChannel(
+		OverlapResults,
+		GetActorLocation(),
+		FQuat::Identity,
+		ECC_Pawn,
+		FCollisionShape::MakeSphere(GetSmokeRadiusCm()),
+		QueryParams);
+
+	TSet<TWeakObjectPtr<AActor>> NewlyOverlapping;
+	for (const FOverlapResult& Overlap : OverlapResults)
+	{
+		AActor* HitActor = Overlap.GetActor();
+		if (IsValid(HitActor) && HitActor != this)
+		{
+			NewlyOverlapping.Add(HitActor);
+			if (!ObscuredActors.Contains(HitActor))
+			{
+				ObscuredActors.Add(HitActor);
+				ApplySmokeTagToActor(HitActor, true);
+			}
+		}
+	}
+
+	for (TSet<TWeakObjectPtr<AActor>>::TIterator It = ObscuredActors.CreateIterator(); It; ++It)
+	{
+		AActor* ExistingActor = It->Get();
+		if (!ExistingActor || !NewlyOverlapping.Contains(ExistingActor))
+		{
+			if (ExistingActor)
+			{
+				ApplySmokeTagToActor(ExistingActor, false);
+			}
+			It.RemoveCurrent();
+		}
 	}
 }
 

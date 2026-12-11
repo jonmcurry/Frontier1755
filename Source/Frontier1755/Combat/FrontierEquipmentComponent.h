@@ -31,6 +31,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Frontier|Equipment")
 	void AssignWeaponToSlot(EFrontierEquipmentSlot InSlot, UFrontierWeaponDataAsset* InWeaponData, int32 InInitialReloadStage = 4);
 
+	/** Destroys spawned weapon actors and clears all slot assignments (used before applying a new background loadout). */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|Equipment")
+	void ClearAllSlots();
+
 	/** Directly writes the full instance state for a given equipment slot. */
 	UFUNCTION(BlueprintCallable, Category = "Frontier|Equipment")
 	void SetSlotInstanceState(EFrontierEquipmentSlot InSlot, const FFrontierWeaponInstanceState& InState);

@@ -43,6 +43,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Frontier|Components")
 	UFrontierInputBufferComponent* GetInputBufferComponent() const { return InputBufferComponent; }
 
+	/** Interacts with the closest AFrontierCampfireActor within InteractionRadiusCm (drying powder and optionally cycling background). */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|Interaction")
+	bool TryInteractWithNearbyCampfire(bool bCycleNextBackground = false);
+
 	// Dynamic Camera Rig Parameters
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Frontier|Camera")
 	float DefaultTargetArmLength = 300.0f;
@@ -123,6 +127,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Frontier|Input")
 	TObjectPtr<UInputAction> IA_QuickSwap = nullptr;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Frontier|Input")
+	TObjectPtr<UInputAction> IA_Interact = nullptr;
+
 protected:
 	void Input_Move(const FInputActionValue& Value);
 	void Input_Look(const FInputActionValue& Value);
@@ -147,6 +154,7 @@ protected:
 	void Input_EquipSlot4(const FInputActionValue& Value);
 	void Input_SoftLockTriggered(const FInputActionValue& Value);
 	void Input_QuickSwapStarted(const FInputActionValue& Value);
+	void Input_InteractStarted(const FInputActionValue& Value);
 	void HandleDirectEquipSlotInput(EFrontierEquipmentSlot TargetSlot);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Components")

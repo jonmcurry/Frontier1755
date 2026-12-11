@@ -13,6 +13,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Engine/LocalPlayer.h"
+#include "EngineUtils.h"
+#include "Progression/FrontierCampfireActor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Character/FrontierMovementComponent.h"
@@ -163,6 +165,10 @@ void AFrontierPlayerCharacter::SetupPlayerInputComponent(UInputComponent* Player
 	if (IA_QuickSwap)
 	{
 		EnhancedInput->BindAction(IA_QuickSwap, ETriggerEvent::Started, this, &AFrontierPlayerCharacter::Input_QuickSwapStarted);
+	}
+	if (IA_Interact)
+	{
+		EnhancedInput->BindAction(IA_Interact, ETriggerEvent::Started, this, &AFrontierPlayerCharacter::Input_InteractStarted);
 	}
 }
 
@@ -384,6 +390,52 @@ void AFrontierPlayerCharacter::Input_QuickSwapStarted(const FInputActionValue& V
 	{
 		AbilitySystemComponent->AbilityInputTagPressed(FrontierGameplayTags::Input_Action_QuickSwap);
 	}
+}
+
+void AFrontierPlayerCharacter::Input_InteractStarted(const FInputActionValue& Value)
+{
+	TryInteractWithNearbyCampfire(true);
+}
+
+bool AFrontierPlayerCharacter::TryInteractWithNearbyCampfire(bool bCycleNextBackground)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	AFrontierCampfireActor* ClosestCampfire = nullptr;
+	float BestDistSq = TNumericLimits<float>::Max();
+
+	for (TActorIterator<AFrontierCampfireActor> It(World); It; ++It)
+	{
+		AFrontierCampfireActor* Campfire = *It;
+		if (!IsValid(Campfire))
+		{
+			continue;
+		}
+
+		const float MaxReach = Campfire->InteractionRadiusCm + 50.0f;
+		const float DistSq = FVector::DistSquared(GetActorLocation(), Campfire->GetActorLocation());
+		if (DistSq <= FMath::Square(MaxReach) && DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			ClosestCampfire = Campfire;
+		}
+	}
+
+	if (!ClosestCampfire)
+	{
+		return false;
+	}
+
+	if (bCycleNextBackground && ClosestCampfire->GetBackgroundPresetCount() > 0)
+	{
+		return ClosestCampfire->CycleAndApplyNextBackground(this) != nullptr;
+	}
+
+	return ClosestCampfire->InteractWithCampfire(this);
 }
 
 void AFrontierPlayerCharacter::HandleDirectEquipSlotInput(EFrontierEquipmentSlot TargetSlot)

@@ -101,6 +101,23 @@ void UFrontierEquipmentComponent::AssignWeaponToSlot(
 		NewState.CurrentReloadStage);
 }
 
+void UFrontierEquipmentComponent::ClearAllSlots()
+{
+	for (TPair<EFrontierEquipmentSlot, TObjectPtr<AFrontierWeaponActor>>& Pair : SpawnedWeaponActors)
+	{
+		if (IsValid(Pair.Value))
+		{
+			Pair.Value->Destroy();
+		}
+	}
+
+	SpawnedWeaponActors.Empty();
+	SlotStates.Empty();
+	bHasActiveSlotEquipped = false;
+	bIsWeaponDrawn = false;
+	SyncPowderDampnessGameplayTag();
+}
+
 void UFrontierEquipmentComponent::SetSlotInstanceState(EFrontierEquipmentSlot InSlot, const FFrontierWeaponInstanceState& InState)
 {
 	FFrontierWeaponInstanceState SanitizedState = InState;

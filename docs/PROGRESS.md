@@ -3,7 +3,7 @@
 ## Build & Verification Status
 - **Last Verified macOS Editor Build (`Frontier1755Editor Mac Development`, UE 5.8.4 / Apple Clang 21.1.6):** `PASS` (`Result: Succeeded`, `0 errors, 0 warnings`)
 - **Last Verified macOS Standalone Game Build (`Frontier1755 Mac Development`, `WITH_EDITOR=0` + Xcode PostBuildSync):** `PASS` (`Result: Succeeded`, `0 errors, 0 warnings`)
-- **Last Verified Headless Automation Suite (`UnrealEditor-Cmd -NullRHI`):** `PASS` (`9/9 C++ tests passed across Milestones 1–3, EXIT CODE: 0`)
+- **Last Verified Headless Automation Suite (`UnrealEditor-Cmd -NullRHI`):** `PASS` (`13/13 C++ & Map_CombatGym disk read-back tests passed across Milestones 1–4, EXIT CODE: 0`)
 - **Windows (`Win64` MSVC) Build Status:** Pending verification on Windows 11 host (strict C++20 IWYU, `EngineIncludeOrderVersion.Unreal5_8`, zero platform headers, non-shadowed identifiers enforced).
 
 ---
@@ -86,9 +86,43 @@
 
 ---
 
+## Milestone 4: Progression, Backgrounds & Combat Gym (`Map_CombatGym`) — `COMPLETE`
+
+### Completed C++ Files
+- [x] `Source/Frontier1755/Progression/FrontierTechniqueDataAsset.h` & `.cpp`
+- [x] `Source/Frontier1755/Progression/FrontierBackgroundDataAsset.h` & `.cpp`
+- [x] `Source/Frontier1755/Progression/FrontierMasteryComponent.h` & `.cpp`
+- [x] `Source/Frontier1755/Progression/FrontierCampfireActor.h` & `.cpp` (`AFrontierCampfireActor` + `AFrontierCreekWaterActor`)
+- [x] `Source/Frontier1755/AI/FrontierCombatDirectorSubsystem.h` & `.cpp`
+- [x] `Source/Frontier1755/AI/FrontierAIController.h` & `.cpp`
+- [x] `Source/Frontier1755/AI/FrontierAICharacter.h` & `.cpp`
+
+### Completed Editor DataAssets, Physical Materials, AI Blueprints & Level (`Content/Frontier1755/`)
+- [x] **5 Physical Materials (`Content/Frontier1755/Physics/`):** `PM_Flesh`, `PM_SteelBlade`, `PM_WoodStock`, `PM_Stone`, `PM_MudEarth`
+- [x] **7 Weapon DataAssets (`Content/Frontier1755/Data/Weapons/`):** `DA_Wep_LongRifle`, `DA_Wep_BrownBess`, `DA_Wep_AshLongbow`, `DA_Wep_FlintlockPistol`, `DA_Wep_Katana`, `DA_Wep_OfficerSaber`, `DA_Wep_Tomahawk`
+- [x] **4 Technique DataAssets (`Content/Frontier1755/Data/Techniques/`):** `DA_Tech_IaijutsuDraw`, `DA_Tech_RunningLoad`, `DA_Tech_BayonetHook`, `DA_Tech_OffHandPistolShot`
+- [x] **5 Background DataAssets (`Content/Frontier1755/Data/Backgrounds/`):** `DA_BG_FrontierLonghunter`, `DA_BG_ExiledRonin`, `DA_BG_RedcoatDeserter`, `DA_BG_WoodlandScout`, `DA_BG_FrenchVoyageur`
+- [x] **AI Character Blueprints (`Content/Frontier1755/Blueprints/Characters/`):** `BP_AI_BritishRegular` (Brown Bess + Officer Saber) and `BP_AI_WoodlandSkirmisher` (Long Rifle + Tomahawk), plus `BP_PlayerCharacter` wired to `DA_BG_FrontierLonghunter` default background
+- [x] **Populated `Content/Frontier1755/Maps/Map_CombatGym.umap`:** `200m x 200m` clearing containing `Creek_ShallowWater`, `VaultLog_60cm`/`90cm`/`120cm`, 3 `FoliageStealth` fern brush volumes (`FernStealth_Patch_West`, `FernStealth_Patch_East`, `FernStealth_Patch_CreekBank`), 1 interactive `Campfire_CombatGym` (`AFrontierCampfireActor` wired to all 5 `DA_BG_*` presets), 2 `BP_AI_BritishRegular` (`AI_BritishRegular_01`, `AI_BritishRegular_02`), and 1 `BP_AI_WoodlandSkirmisher` (`AI_WoodlandSkirmisher_01`)
+
+### Newly Exposed `UPROPERTY` Hooks & Architectural Notes
+- `AFrontierCharacterBase`: Added default `MasteryComponent` (`UFrontierMasteryComponent`).
+- `AFrontierPlayerCharacter`: Added `IA_Interact` `UInputAction` hook and `TryInteractWithNearbyCampfire(bool bCycleNextBackground)`.
+- `UFrontierEquipmentComponent`: Added `ClearAllSlots()` for clean loadout replacement during Campfire `DA_BG_*` hot-swaps.
+- `AFrontierSmokeVolume`: Added `RefreshObscuredActorsInRadius()` so firing inside a `350 cm` black-powder cloud immediately applies `Status.ObscuredBySmoke` to overlapping pawns.
+
+### Verification Checks
+- [x] macOS `Build.sh` compile check passed for both `Frontier1755Editor` and standalone `Frontier1755` (`0 errors, 0 warnings`).
+- [x] `Frontier1755.Milestone4.RifleSmokeVolumeBreaksAISightline`: **PASS** — firing a rifle spawns `AFrontierSmokeVolume`, grants `Status.ObscuredBySmoke`, and breaks `AFrontierAIController` sightline (`SightObscuredSearching`).
+- [x] `Frontier1755.Milestone4.CampfireResetsPowderDampnessAndHotSwaps5Backgrounds`: **PASS** — interacting with `AFrontierCampfireActor` resets `PowderDampness == 0.0f` (`Status.Powder.Damp` cleared) and hot-swaps loadouts, mastery skills, and innate `Tech.*` tags across all 5 `DA_BG_*` presets.
+- [x] `Frontier1755.Milestone4.CombatDirectorSingleMeleeTokenAndFlankPerimeter`: **PASS** — `UFrontierCombatDirectorSubsystem` limits simultaneous melee rushers strictly to `1` active attacker token while flanking AI hold distributed `420 cm` perimeter positions, automatically promoting 1 flanker if the active rusher is posture-broken.
+- [x] `Frontier1755.Milestone4.CombatGymDiskAssetsAndLevelReadBack`: **PASS** — verified all 7 `DA_Wep_*`, all 5 `DA_BG_*`, `BP_AI_BritishRegular`, `BP_AI_WoodlandSkirmisher`, and `Map_CombatGym` actors from disk.
+
+---
+
 ## Exact Next Task (`docs/04_VERTICAL_SLICE_BUILD_PLAN.md`)
-- **Milestone 4: Progression, Backgrounds & Combat Gym (`Map_CombatGym`)**
-  1. `Source/Frontier1755/Progression/FrontierMasteryComponent.h/.cpp` & `FrontierBackgroundDataAsset.h/.cpp` (plus `FrontierTechniqueDataAsset.h/.cpp` per `01_SYSTEM_ARCHITECTURE.md`)
-  2. `Source/Frontier1755/AI/FrontierAIController.h/.cpp` & `FrontierCombatDirectorSubsystem.h/.cpp`
-  3. DataAssets for all 5 Backgrounds (`DA_BG_*`) and 7 Weapons (`DA_Wep_*`)
-  4. Populate `Map_CombatGym` (`200m x 200m` clearing with creek, vault logs, fern stealth volumes, 1 interactive Campfire actor, 2 `BP_AI_BritishRegular`, and 1 `BP_AI_WoodlandSkirmisher`) and verify smoke sightline break, campfire powder drying / background hot-swap, and 1-attacker melee director token gating
+- **All 4 Vertical Slice Milestones (Milestones 1–4) are `COMPLETE` on macOS!**
+- **Optional Next Engineering Steps:**
+  1. Configure `git remote add origin <REMOTE_URL>` and push `master` (with Git LFS assets).
+  2. Run `Win64` MSVC compile & PIE verification on Windows 11 host (`DX12 SM6`).
+  3. Author skeletal character/weapon meshes, `UAnimMontage` assets (with `Reload_Stage1..4`, `UAnimNotifyState_MeleeHitTrace`, `UAnimNotifyState_ParryWindow`, `UAnimNotifyState_ComboWindow`), Niagara black-powder smoke/spark systems, and HUD widgets for Posture/Reload Stage/Campfire background selection.

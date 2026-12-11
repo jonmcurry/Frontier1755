@@ -14,6 +14,7 @@ class UFrontierAbilitySystemComponent;
 class UFrontierAttributeSet;
 class UFrontierBallisticsComponent;
 class UFrontierEquipmentComponent;
+class UFrontierMasteryComponent;
 class UFrontierMovementComponent;
 class UGameplayAbility;
 class UGameplayEffect;
@@ -53,6 +54,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Frontier|Components")
 	UFrontierBallisticsComponent* GetBallisticsComponent() const { return BallisticsComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Frontier|Components")
+	UFrontierMasteryComponent* GetMasteryComponent() const { return MasteryComponent; }
 
 	UFUNCTION(BlueprintPure, Category = "Frontier|Components")
 	UCapsuleComponent* GetFallbackCombatHitbox() const { return FallbackCombatHitbox; }
@@ -125,6 +129,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Components")
 	TObjectPtr<UFrontierBallisticsComponent> BallisticsComponent = nullptr;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Components")
+	TObjectPtr<UFrontierMasteryComponent> MasteryComponent = nullptr;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Components")
 	TObjectPtr<UMotionWarpingComponent> MotionWarpingComponent = nullptr;
