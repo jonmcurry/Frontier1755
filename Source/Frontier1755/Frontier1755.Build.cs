@@ -33,5 +33,10 @@ public class Frontier1755 : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 		});
+
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.Add("UnrealEd");
+		}
 	}
 }

@@ -19,6 +19,13 @@
 			]
 		},
 		{
+			"Name": "GeometryScripting",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
 			"Name": "ModelContextProtocol",
 			"Enabled": true
 		},

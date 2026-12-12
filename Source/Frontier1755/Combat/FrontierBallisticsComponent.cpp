@@ -250,6 +250,25 @@ void UFrontierBallisticsComponent::ApplyCombatDamageToTarget(
 		Context.AddInstigator(SourceActor, SourceActor);
 	}
 
+	TSubclassOf<UGameplayEffect> ResolvedHealthGE = OptionalHealthGE;
+	TSubclassOf<UGameplayEffect> ResolvedPostureGE = OptionalPostureGE;
+	TSubclassOf<UGameplayEffect> ResolvedStaminaGE = nullptr;
+	if (SourceActor)
+	{
+		if (const UFrontierBallisticsComponent* SourceBallistics = SourceActor->FindComponentByClass<UFrontierBallisticsComponent>())
+		{
+			if (!ResolvedHealthGE)
+			{
+				ResolvedHealthGE = SourceBallistics->HealthDamageEffectClass;
+			}
+			if (!ResolvedPostureGE)
+			{
+				ResolvedPostureGE = SourceBallistics->PostureDamageEffectClass;
+			}
+			ResolvedStaminaGE = SourceBallistics->StaminaCostEffectClass;
+		}
+	}
+
 	auto ApplySingleInstantMod = [&](TSubclassOf<UGameplayEffect> OptionalClass, const FGameplayAttribute& Attribute, float Magnitude)
 	{
 		if (FMath::IsNearlyZero(Magnitude))
@@ -257,9 +276,10 @@ void UFrontierBallisticsComponent::ApplyCombatDamageToTarget(
 			return;
 		}
 
-		if (OptionalClass && Magnitude > 0.0f)
+		if (OptionalClass)
 		{
 			FGameplayEffectSpec Spec(OptionalClass->GetDefaultObject<UGameplayEffect>(), Context, 1.0f);
+			Spec.SetSetByCallerMagnitude(FrontierGameplayTags::Data_Magnitude, Magnitude);
 			TargetASC->ApplyGameplayEffectSpecToSelf(Spec);
 			return;
 		}
@@ -278,17 +298,17 @@ void UFrontierBallisticsComponent::ApplyCombatDamageToTarget(
 
 	if (InHealthDamage > 0.0f)
 	{
-		ApplySingleInstantMod(OptionalHealthGE, UFrontierAttributeSet::GetIncomingHealthDamageAttribute(), InHealthDamage);
+		ApplySingleInstantMod(ResolvedHealthGE, UFrontierAttributeSet::GetIncomingHealthDamageAttribute(), InHealthDamage);
 	}
 
 	if (InPostureDamage > 0.0f)
 	{
-		ApplySingleInstantMod(OptionalPostureGE, UFrontierAttributeSet::GetIncomingPostureDamageAttribute(), InPostureDamage);
+		ApplySingleInstantMod(ResolvedPostureGE, UFrontierAttributeSet::GetIncomingPostureDamageAttribute(), InPostureDamage);
 	}
 
 	if (InStaminaDamage > 0.0f)
 	{
-		ApplySingleInstantMod(nullptr, UFrontierAttributeSet::GetStaminaAttribute(), -InStaminaDamage);
+		ApplySingleInstantMod(ResolvedStaminaGE, UFrontierAttributeSet::GetStaminaAttribute(), -InStaminaDamage);
 	}
 }
 

@@ -53,6 +53,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Frontier|Weapon")
 	void AttachToCharacterSocket(USceneComponent* InTargetParent, FName InSocketName);
 
+	/**
+	 * Computes ergonomic relative hand/back/hip transforms when attached to a greybox character
+	 * whose USkeletalMeshComponent does not yet have an imported skeleton asset with named sockets.
+	 */
+	static FTransform ResolveGreyboxSocketRelativeTransform(FName InSocketName);
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Frontier|Sockets")
 	FName TraceStartSocketName = TEXT("TraceStart");
 

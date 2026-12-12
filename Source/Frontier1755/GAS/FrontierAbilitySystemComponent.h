@@ -7,6 +7,7 @@
 #include "Combat/FrontierCombatTypes.h"
 #include "FrontierAbilitySystemComponent.generated.h"
 
+class AVolume;
 class UAnimMontage;
 class UGameplayEffect;
 
@@ -62,6 +63,22 @@ public:
 
 	/** Applies a timed GameplayTag via an optional GE class or a runtime transient HasDuration GE. */
 	void ApplyTimedLooseEffectTag(TSubclassOf<UGameplayEffect> OptionalEffectClass, const FGameplayTag& TagToGrant, float DurationSeconds);
+
+	/** Configures an Instant UGameplayEffect Blueprint CDO to modify TargetAttributeName via SetByCaller (Data.Magnitude). */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|GAS|Authoring")
+	static bool ConfigureInstantSetByCallerEffectCDO(TSubclassOf<UGameplayEffect> EffectClass, FName TargetAttributeName);
+
+	/** Configures a HasDuration or Infinite UGameplayEffect Blueprint CDO to grant GrantedTagName via UTargetTagsGameplayEffectComponent. */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|GAS|Authoring")
+	static bool ConfigureTagGrantingEffectCDO(
+		TSubclassOf<UGameplayEffect> EffectClass,
+		FName GrantedTagName,
+		bool bInfiniteDuration,
+		float DurationSeconds = 1.5f);
+
+	/** Builds a 3D box brush on an AVolume (e.g., ANavMeshBoundsVolume) and notifies UNavigationSystemV1 in Editor builds. */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|GAS|Authoring")
+	static bool ConfigureVolumeBoxBrush(AVolume* VolumeActor, FVector BoxSizeCm);
 
 	UPROPERTY(BlueprintAssignable, Category = "Frontier|Combat")
 	FOnPostureBroken OnPostureBroken;

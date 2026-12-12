@@ -49,4 +49,7 @@ namespace FrontierGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Tech_BayonetHook, "Tech.BayonetHook");
 	UE_DEFINE_GAMEPLAY_TAG(Tech_RunningLoad, "Tech.RunningLoad");
 	UE_DEFINE_GAMEPLAY_TAG(Tech_OffHandPistolShot, "Tech.OffHandPistolShot");
+
+	// SetByCaller Data Tags
+	UE_DEFINE_GAMEPLAY_TAG(Data_Magnitude, "Data.Magnitude");
 }

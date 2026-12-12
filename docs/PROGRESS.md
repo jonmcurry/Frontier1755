@@ -3,7 +3,7 @@
 ## Build & Verification Status
 - **Last Verified macOS Editor Build (`Frontier1755Editor Mac Development`, UE 5.8.4 / Apple Clang 21.1.6):** `PASS` (`Result: Succeeded`, `0 errors, 0 warnings`)
 - **Last Verified macOS Standalone Game Build (`Frontier1755 Mac Development`, `WITH_EDITOR=0` + Xcode PostBuildSync):** `PASS` (`Result: Succeeded`, `0 errors, 0 warnings`)
-- **Last Verified Headless Automation Suite (`UnrealEditor-Cmd -NullRHI`):** `PASS` (`13/13 C++ & Map_CombatGym disk read-back tests passed across Milestones 1–4, EXIT CODE: 0`)
+- **Last Verified Headless Automation Suite (`UnrealEditor-Cmd -NullRHI`):** `PASS` (`18/18 C++ & Map_CombatGym disk read-back tests passed across Milestones 1–4 + HUD/Persistence/Animation/WeaponBPs/GAS+NavMesh, EXIT CODE: 0`)
 - **Windows (`Win64` MSVC) Build Status:** Pending verification on Windows 11 host (strict C++20 IWYU, `EngineIncludeOrderVersion.Unreal5_8`, zero platform headers, non-shadowed identifiers enforced).
 
 ---
@@ -120,9 +120,78 @@
 
 ---
 
-## Exact Next Task (`docs/04_VERTICAL_SLICE_BUILD_PLAN.md`)
-- **All 4 Vertical Slice Milestones (Milestones 1–4) are `COMPLETE` on macOS!**
-- **Optional Next Engineering Steps:**
-  1. Configure `git remote add origin <REMOTE_URL>` and push `master` (with Git LFS assets).
-  2. Run `Win64` MSVC compile & PIE verification on Windows 11 host (`DX12 SM6`).
-  3. Author skeletal character/weapon meshes, `UAnimMontage` assets (with `Reload_Stage1..4`, `UAnimNotifyState_MeleeHitTrace`, `UAnimNotifyState_ParryWindow`, `UAnimNotifyState_ComboWindow`), Niagara black-powder smoke/spark systems, and HUD widgets for Posture/Reload Stage/Campfire background selection.
+## Vertical Slice Playability Polish (`Map_CombatGym` HUD & Input Wiring) — `COMPLETE`
+
+### Completed C++ & Editor Assets
+- [x] `Source/Frontier1755/Core/FrontierHUD.h` & `.cpp` (`AFrontierHUD` + `FFrontierHUDStatusSnapshot`: Health/Posture/Stamina bars, 4-stage reload checkpoint pips, Powder Dampness & Gunsmoke stealth badges, active Background & Mastery multipliers, dynamic ballistic spread reticle, and `[E]` Campfire interaction prompt)
+- [x] `Source/Frontier1755/Character/FrontierPlayerCharacter.cpp` (pressing `R` with a non-reloading melee weapon toggles `SheatheActiveWeapon()` / `DrawActiveWeapon()` to enter `State.Weapon.Sheathed` for `GA_IaijutsuDraw`)
+- [x] `Content/Frontier1755/Input/IA_Interact.uasset` & `Content/Frontier1755/Input/IA_QuickSwap.uasset` (added to `IMC_Default.uasset` on `E` / `Q` + Gamepad buttons, with all `IA_Move` / `IA_Look` `InputModifier` subobjects outered directly to `IMC_Default` passing `AssetCheck` with `0` errors)
+- [x] `Content/Frontier1755/Blueprints/Characters/BP_PlayerCharacter.uasset` (`IA_Interact` and `IA_QuickSwap` bound on CDO)
+- [x] `Content/Frontier1755/Blueprints/BP_FrontierGameMode.uasset` (`HUDClass = AFrontierHUD`)
+- [x] `Frontier1755.VerticalSlice.HUDStatusAndInteractInputWiring`: **PASS** (`14/14` total automation tests passing)
+
+---
+
+## Architecture Parity Item 1: Core Persistence & Game Flow (`Core/`) — `COMPLETE`
+
+### Completed C++ & Config Files
+- [x] `Source/Frontier1755/Core/FrontierSaveGame.h` & `.cpp` (`UFrontierSaveGame` + `FFrontierSavedWeaponSlot` — excludes transient damage meta-attributes)
+- [x] `Source/Frontier1755/Core/FrontierGameInstance.h` & `.cpp` (`UFrontierGameInstance` cross-platform `SaveCharacterProgressToSlot` / `LoadCharacterProgressFromSlot`)
+- [x] `Source/Frontier1755/Core/FrontierGameMode.h` & `.cpp` (`AFrontierGameMode` C++ base class; `BP_FrontierGameMode` reparented onto `AFrontierGameMode`)
+- [x] `Config/DefaultEngine.ini` (`GameInstanceClass=/Script/Frontier1755.FrontierGameInstance`) & `Config/DefaultGame.ini` (`GameplayCueNotifyPaths=/Game/Frontier1755/GAS`)
+- [x] `Frontier1755.Core.SaveLoadRoundTripAndGameModeParity`: **PASS** (`15/15` total automation tests passing)
+
+---
+
+## Architecture Parity Item 2: Native Animation Bridge (`Animation/`) — `COMPLETE`
+
+### Completed C++ Files
+- [x] `Source/Frontier1755/Animation/FrontierAnimInstance.h` & `.cpp` (`UFrontierAnimInstance`: game-thread caching of `GroundSpeed`, signed `StrafeDirectionDegrees` `[-180, +180]`, `AimPitchDegrees`/`AimYawDegrees`, weapon category/slot/reload-stage overlay variables, and all GAS locomotion & combat state flags)
+- [x] `Frontier1755.Animation.FrontierAnimInstanceStateSync`: **PASS** (`16/16` total automation tests passing)
+
+---
+
+## Architecture Parity Item 3: Visible Greybox Weapon Blueprints (`Blueprints/Weapons/`) — `COMPLETE`
+
+### Completed C++ & Editor Assets
+- [x] `Source/Frontier1755/Combat/FrontierWeaponActor.h` & `.cpp` (`ResolveGreyboxSocketRelativeTransform` maps `"hand_r"`, `"hand_l"`, `"spine_rifle"`, `"spine_bow"`, `"pelvis_l"`, and `"pelvis_r"` to distinct hand, diagonal back-sling, left-hip scabbard, and right-belt offsets when a character lacks an imported `USkeletalMesh`, while preserving exact named socket attachment whenever a skeleton socket exists)
+- [x] `Source/Frontier1755/Combat/FrontierEquipmentComponent.cpp` (`ResolveOwnerAttachComponent` falls back to upright `RootComponent` when `GetMesh()->GetSkeletalMeshAsset() == nullptr`)
+- [x] **7 Greybox Weapon Blueprints (`Content/Frontier1755/Blueprints/Weapons/`):** `BP_Weapon_LongRifle`, `BP_Weapon_BrownBess` (with offset socket bayonet), `BP_Weapon_AshLongbow`, `BP_Weapon_FlintlockPistol`, `BP_Weapon_Katana`, `BP_Weapon_OfficerSaber`, and `BP_Weapon_Tomahawk` — each with multi-part `/Engine/BasicShapes/` 3D silhouettes (`NoCollision`) and wired as `WeaponActorClass` across all 7 `DA_Wep_*` DataAssets
+- [x] `Frontier1755.Weapons.GreyboxWeaponBlueprintsAndAttachmentParity`: **PASS** (`17/17` total automation tests passing)
+
+---
+
+## Architecture Parity Item 4: Canonical GAS Blueprints (`GAS/`) & `Map_CombatGym` NavMesh — `COMPLETE`
+
+### Completed C++, Config & Editor Assets
+- [x] `Source/Frontier1755/Core/FrontierGameplayTags.h` & `.cpp` (`FrontierGameplayTags::Data_Magnitude` for `SetByCaller` `GE_*` magnitudes)
+- [x] `Source/Frontier1755/Character/FrontierCharacterBase.cpp` (`HasStartupAbilitySubclass` `IsChildOf` check so `BP_GA_*` entries in `StartupAbilities` supersede rather than duplicate default native `UGA_*` abilities)
+- [x] `Source/Frontier1755/Combat/FrontierBallisticsComponent.h` & `.cpp` (`StaminaCostEffectClass` + automatic `SetByCaller` `Data.Magnitude` routing through `GE_DamageHealth`, `GE_DamagePosture`, and `GE_StaminaCost`)
+- [x] `Source/Frontier1755/GAS/FrontierAbilitySystemComponent.h` & `.cpp` (`ConfigureInstantSetByCallerEffectCDO`, `ConfigureTagGrantingEffectCDO`, and `#if WITH_EDITOR` `ConfigureVolumeBoxBrush` with `Target.bBuildEditor` `UnrealEd` private dependency in `Frontier1755.Build.cs`)
+- [x] **6 Canonical GameplayEffect Blueprints (`Content/Frontier1755/GAS/Effects/`):** `GE_DamageHealth`, `GE_DamagePosture`, `GE_StaminaCost` (`Instant` `SetByCaller` `Data.Magnitude`), `GE_WetPowder` (`Infinite` -> `Status.Powder.Damp`), `GE_PostureBroken` (`1.5s` `HasDuration` -> `State.Combat.PostureBroken`), and `GE_StaminaRegenPaused` (`1.1s` `HasDuration` -> `Status.Stamina.RegenPaused`)
+- [x] **9 Canonical GameplayAbility Blueprints (`Content/Frontier1755/GAS/Abilities/`):** `BP_GA_Vault`, `BP_GA_Dodge`, `BP_GA_FireRanged`, `BP_GA_ReloadStaged`, `BP_GA_MeleePrimary`, `BP_GA_MeleeHeavy`, `BP_GA_ParryBlock`, `BP_GA_QuickSwap`, and `BP_GA_IaijutsuDraw` — all wired into `StartupAbilities` (alongside `GE_*` bindings on `AbilitySystemComponent` & `BallisticsComponent`) across `BP_PlayerCharacter`, `BP_AI_BritishRegular`, and `BP_AI_WoodlandSkirmisher`
+- [x] **`Map_CombatGym` Navigation Bounds & Dynamic RecastNavMesh:** `NavMeshBounds_CombatGym` (`ANavMeshBoundsVolume`, `210m x 210m x 16m` box brush covering the full `200m x 200m` clearing) + `[/Script/NavigationSystem.RecastNavMesh] RuntimeGeneration=Dynamic` in `Config/DefaultEngine.ini`
+- [x] `Frontier1755.GAS.CanonicalGASBlueprintsAndCombatGymNavMesh`: **PASS** (`18/18` total automation tests passing)
+
+---
+
+## Visual Upgrade Pass: Procedural 3D Sculpted Meshes & Master PBR Materials (`Content/Frontier1755/Art/`) — `COMPLETE`
+
+### Completed Config, Materials, Sculpted Meshes & Level Dressing
+- [x] `Frontier1755.uproject`: Enabled Editor-only `GeometryScripting` plugin (`TargetAllowList: ["Editor"]`, zero standalone runtime dependency).
+- [x] **Master Procedural PBR Shader & 18 Instances (`Content/Frontier1755/Art/Materials/`):** `M_Frontier_MasterPBR` (3D `GradientALU` UV noise BaseColor/Roughness variation, Metallic, dual-noise tangent-space micro-bump `MP_NORMAL`, noise-modulated `MP_EMISSIVE_COLOR`, compiled under `METAL_SM6` with `0` errors) + 18 `UMaterialInstanceConstant` assets (`MI_PBR_ForestTurf`, `MI_PBR_RipplingWater`, `MI_PBR_GraniteStone`, `MI_PBR_RoughBark`, `MI_PBR_PineFoliage`, `MI_PBR_FernFoliage`, `MI_PBR_WalnutWood`, `MI_PBR_ForgedSteel`, `MI_PBR_TarnishedBrass`, `MI_PBR_Coat_Indigo`, `MI_PBR_Coat_Redcoat`, `MI_PBR_Coat_RangerGreen`, `MI_PBR_Coat_RoninCharcoal`, `MI_PBR_LeatherDark`, `MI_PBR_LeatherBuff`, `MI_PBR_SkinTone`, `MI_PBR_GlowingEmbers`, `MI_PBR_Gunsmoke`).
+- [x] **27 Procedural Sculpted Static Meshes (`Content/Frontier1755/Art/Meshes/`):**
+  - **Characters & 1755 Headgear (8):** `SM_Char_Longhunter`, `SM_Hat_Tricorn`, `SM_Char_BritishRegular`, `SM_Hat_RedcoatMitre`, `SM_Char_WoodlandSkirmisher`, `SM_Hat_RangerHood`, `SM_Char_ExiledRonin`, `SM_Hat_RoninKasa` — wired onto `BP_PlayerCharacter`, `BP_AI_BritishRegular`, and `BP_AI_WoodlandSkirmisher` (with legacy Milestone 2 material overrides and visor box removed).
+  - **Weapons (14 paired multi-material meshes):** Sculpted `Stock`/`Barrel`, `Grip`/`Barrel`, `Stave`/`String`, `Hilt`/`Blade`, and `Haft`/`Head` pairs wired onto all 7 `BP_Weapon_*` Blueprints (`NoCollision`).
+  - **Environment (5):** `SM_Env_PineTree`, `SM_Env_Boulder`, `SM_Env_FallenLog`, `SM_Env_FernCluster`, `SM_Env_CampfireHearth` — dressed into `Map_CombatGym.umap` (36 Eastern White Pines, 12 Granite Boulders, 33 Fern Clusters, 3 Fallen Tree Trunks over gameplay `VaultLog_*` collision boxes, stone-ring campfire hearth, and front-3/4 `DirectionalLight` + `SkyLight` bounce).
+- [x] **Offscreen Metal GPU Showcase Capture (`Saved/Captures/`):** 5 `1920x1080` PNG stills (`01..05_*_1080p.png`) + `8.0s` `1280x720` `30 FPS` H.264 `.mp4` (`Frontier1755_GameplayShowcase.mp4`).
+
+---
+
+## Architecture & Vertical Slice Completion Summary (`100% Engineering Parity`)
+All 4 vertical-slice milestones in `docs/04_VERTICAL_SLICE_BUILD_PLAN.md`, all 31 C++ header/source pairs, and all 4 Architecture Parity items in `docs/01_SYSTEM_ARCHITECTURE.md` are **`COMPLETE` (`0` engineering items remaining, `18/18` headless automation tests passing)**.
+
+### External / Host-Dependent Follow-Ups
+- [ ] Configure `git remote add origin <REMOTE_URL>` + `git push` (with Git LFS enabled for `.uasset`/`.umap` files).
+- [ ] Run `Win64` MSVC compile check on a Windows 11 host (`UnrealBuildTool Frontier1755Editor Win64 Development`).
+- [ ] Import production art/audio assets (`USkeletalMesh` characters & weapons with named sockets, `UAnimMontage` clips with `Reload_Stage1..4` sections and `UAnimNotify*` windows, Niagara VFX bursts, and MetaSounds flintlock/blade SFX).

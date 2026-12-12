@@ -5,6 +5,7 @@
 #include "Camera/CameraComponent.h"
 #include "Character/FrontierInputBufferComponent.h"
 #include "Combat/FrontierEquipmentComponent.h"
+#include "Combat/FrontierWeaponDataAsset.h"
 #include "Core/FrontierGameplayTags.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -353,6 +354,38 @@ void AFrontierPlayerCharacter::Input_ParryBlockCompleted(const FInputActionValue
 
 void AFrontierPlayerCharacter::Input_ReloadStarted(const FInputActionValue& Value)
 {
+	// When holding a melee weapon that does not use ranged reloads, R toggles Sheathe / Draw (enabling Iaijutsu stance)
+	if (EquipmentComponent)
+	{
+		if (const UFrontierWeaponDataAsset* ActiveWeapon = EquipmentComponent->GetActiveWeaponData())
+		{
+			const bool bUsesReload = ActiveWeapon->bIsFirearm || (ActiveWeapon->Category == EFrontierWeaponCategory::Bow);
+			if (!bUsesReload)
+			{
+				const bool bBusyInCombat = AbilitySystemComponent && (
+					AbilitySystemComponent->HasMatchingGameplayTag(FrontierGameplayTags::State_Combat_Attacking) ||
+					AbilitySystemComponent->HasMatchingGameplayTag(FrontierGameplayTags::State_Combat_Recovery) ||
+					AbilitySystemComponent->HasMatchingGameplayTag(FrontierGameplayTags::State_Combat_Blocking) ||
+					AbilitySystemComponent->HasMatchingGameplayTag(FrontierGameplayTags::State_Movement_Dodging) ||
+					AbilitySystemComponent->HasMatchingGameplayTag(FrontierGameplayTags::State_Combat_PostureBroken) ||
+					AbilitySystemComponent->HasMatchingGameplayTag(FrontierGameplayTags::State_Combat_Dead));
+
+				if (!bBusyInCombat)
+				{
+					if (EquipmentComponent->IsWeaponDrawn())
+					{
+						EquipmentComponent->SheatheActiveWeapon();
+					}
+					else
+					{
+						EquipmentComponent->DrawActiveWeapon();
+					}
+				}
+				return;
+			}
+		}
+	}
+
 	if (AbilitySystemComponent)
 	{
 		AbilitySystemComponent->AbilityInputTagPressed(FrontierGameplayTags::Input_Action_Reload);

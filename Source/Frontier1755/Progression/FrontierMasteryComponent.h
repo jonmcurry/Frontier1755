@@ -55,6 +55,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Frontier|Progression")
 	bool HasTechniqueTag(const FGameplayTag& InTechniqueTag) const;
 
+	UFUNCTION(BlueprintPure, Category = "Frontier|Progression")
+	const FGameplayTagContainer& GetGrantedTechniqueTags() const { return GrantedTechniqueTags; }
+
 	/** Recomputes ReloadSpeedMult [1.0..1.45], AimSwayMult [0.35..1.0], and ParryWindowBonus [0.0..0.06] on UFrontierAttributeSet. */
 	UFUNCTION(BlueprintCallable, Category = "Frontier|Progression")
 	void RecalculateMasteryAttributes();

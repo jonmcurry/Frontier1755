@@ -129,13 +129,29 @@ void AFrontierCharacterBase::InitializeAbilitySystem()
 		AbilitySystemComponent->GiveAbility(Spec);
 	};
 
+	auto HasStartupAbilitySubclass = [this](UClass* NativeAbilityClass) -> bool
+	{
+		if (!NativeAbilityClass)
+		{
+			return false;
+		}
+		for (const TSubclassOf<UGameplayAbility>& ConfiguredClass : StartupAbilities)
+		{
+			if (ConfiguredClass && ConfiguredClass->IsChildOf(NativeAbilityClass))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
 	if (bGrantDefaultLocomotionAbilities)
 	{
-		if (!StartupAbilities.Contains(UGA_Vault::StaticClass()))
+		if (!HasStartupAbilitySubclass(UGA_Vault::StaticClass()))
 		{
 			GrantAbilityClass(UGA_Vault::StaticClass());
 		}
-		if (!StartupAbilities.Contains(UGA_Dodge::StaticClass()))
+		if (!HasStartupAbilitySubclass(UGA_Dodge::StaticClass()))
 		{
 			GrantAbilityClass(UGA_Dodge::StaticClass());
 		}
@@ -155,7 +171,7 @@ void AFrontierCharacterBase::InitializeAbilitySystem()
 
 		for (const TSubclassOf<UGameplayAbility>& CombatAbilityClass : DefaultCombatAbilities)
 		{
-			if (!StartupAbilities.Contains(CombatAbilityClass))
+			if (!HasStartupAbilitySubclass(CombatAbilityClass.Get()))
 			{
 				GrantAbilityClass(CombatAbilityClass);
 			}

@@ -384,13 +384,19 @@ USceneComponent* UFrontierEquipmentComponent::ResolveOwnerAttachComponent() cons
 	{
 		if (USkeletalMeshComponent* CharacterMesh = OwnerCharacter->GetMesh())
 		{
-			return CharacterMesh;
+			if (CharacterMesh->GetSkeletalMeshAsset() != nullptr)
+			{
+				return CharacterMesh;
+			}
 		}
 	}
 
 	if (USkeletalMeshComponent* SkeletalMesh = OwnerActor->FindComponentByClass<USkeletalMeshComponent>())
 	{
-		return SkeletalMesh;
+		if (SkeletalMesh->GetSkeletalMeshAsset() != nullptr)
+		{
+			return SkeletalMesh;
+		}
 	}
 
 	return OwnerActor->GetRootComponent();

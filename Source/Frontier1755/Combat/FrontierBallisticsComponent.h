@@ -93,6 +93,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Frontier|Effects")
 	TSubclassOf<UGameplayEffect> PostureDamageEffectClass;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Frontier|Effects")
+	TSubclassOf<UGameplayEffect> StaminaCostEffectClass;
+
 private:
 	void ResolveAimRay(FVector& OutOrigin, FVector& OutDirection) const;
 	FVector ResolveMuzzleSpawnLocation() const;
