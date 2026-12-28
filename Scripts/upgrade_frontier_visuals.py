@@ -320,14 +320,14 @@ def build_foliage_master_material(default_diff: Any, default_nor: Any, default_a
     mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     mat.set_editor_property("two_sided", True)
-    mat.set_editor_property("opacity_mask_clip_value", 0.35)
+    mat.set_editor_property("opacity_mask_clip_value", 0.14)
 
     t_diff = make_tex_param(mat, "BaseColorMap", -650, -320, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, default_diff)
     t_nor = make_tex_param(mat, "NormalMap", -650, -40, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, default_nor)
     t_arm = make_tex_param(mat, "ARMMap", -650, 220, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, default_arm)
     t_alpha = make_tex_param(mat, "AlphaMap", -650, 480, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE, default_alpha)
 
-    foliage_tint = make_vector_param(mat, "FoliageTint", (0.92, 0.96, 0.86, 1.0), -420, -440)
+    foliage_tint = make_vector_param(mat, "FoliageTint", (0.62, 0.72, 0.54, 1.0), -420, -440)
     col_mul = MAT_LIB.create_material_expression(mat, unreal.MaterialExpressionMultiply, -240, -320)
     MAT_LIB.connect_material_expressions(t_diff, "RGB", col_mul, "A")
     MAT_LIB.connect_material_expressions(foliage_tint, "", col_mul, "B")
@@ -415,10 +415,16 @@ def build_forest_ground_material(floor_maps: dict[str, Any], leaf_maps: dict[str
     MAT_LIB.connect_material_expressions(l_diff, "RGB", col_fl, "B")
     MAT_LIB.connect_material_expressions(mask_a, "", col_fl, "Alpha")
 
-    col_all = MAT_LIB.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -120, -120)
+    col_all = MAT_LIB.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -160, -120)
     MAT_LIB.connect_material_expressions(col_fl, "", col_all, "A")
     MAT_LIB.connect_material_expressions(m_diff, "RGB", col_all, "B")
     MAT_LIB.connect_material_expressions(mask_b, "", col_all, "Alpha")
+
+    # Deepen forest floor albedo to rich damp earth & leaf litter (prevents washed-out sand look)
+    ground_tint = make_vector_param(mat, "GroundDarkenTint", (0.48, 0.46, 0.42, 1.0), -160, -300)
+    col_dark = MAT_LIB.create_material_expression(mat, unreal.MaterialExpressionMultiply, 20, -180)
+    MAT_LIB.connect_material_expressions(col_all, "", col_dark, "A")
+    MAT_LIB.connect_material_expressions(ground_tint, "", col_dark, "B")
 
     nor_fl = MAT_LIB.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -320, 120)
     MAT_LIB.connect_material_expressions(f_nor, "RGB", nor_fl, "A")
@@ -442,7 +448,7 @@ def build_forest_ground_material(floor_maps: dict[str, Any], leaf_maps: dict[str
     MAT_LIB.connect_material_expressions(damp_rough, "", rough_all, "B")
     MAT_LIB.connect_material_expressions(mask_b, "", rough_all, "Alpha")
 
-    MAT_LIB.connect_material_property(col_all, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MAT_LIB.connect_material_property(col_dark, "", unreal.MaterialProperty.MP_BASE_COLOR)
     MAT_LIB.connect_material_property(nor_all, "", unreal.MaterialProperty.MP_NORMAL)
     MAT_LIB.connect_material_property(rough_all, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MAT_LIB.connect_material_property(f_arm, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
@@ -678,30 +684,46 @@ def import_and_wire_longhunter_skeletal_mesh() -> Any:
     bp = EDITOR_ASSET_LIB.load_asset(bp_path)
     if bp:
         try:
+            b_ext = sk_mesh.get_bounds().box_extent
+            log(f"SK_Longhunter bounds box_extent={b_ext}")
+            # Mixamo FBX characters often import lying flat (+Y or +X up); rotate upright
+            if b_ext.y > b_ext.z * 0.95 and b_ext.y >= b_ext.x:
+                mesh_rot = unreal.Rotator(roll=90.0, pitch=0.0, yaw=-90.0)
+            elif b_ext.x > b_ext.z * 0.95 and b_ext.x > b_ext.y:
+                mesh_rot = unreal.Rotator(roll=0.0, pitch=90.0, yaw=-90.0)
+            else:
+                # Even if bounds are Z-padded, Mixamo FBX lying forward/flat in PIE needs +90 roll
+                mesh_rot = unreal.Rotator(roll=90.0, pitch=0.0, yaw=-90.0)
+
             gen_cls = bp.generated_class()
             cdo = unreal.get_default_object(gen_cls)
             mesh_comp = cdo.get_editor_property("mesh")
             if mesh_comp:
                 mesh_comp.set_skeletal_mesh_asset(sk_mesh)
                 mesh_comp.set_editor_property("relative_location", unreal.Vector(0.0, 0.0, -88.0))
-                mesh_comp.set_editor_property("relative_rotation", unreal.Rotator(0.0, -90.0, 0.0))
-            # Hide legacy static greybox body/hat components on BP_PlayerCharacter if present
-            for comp in cdo.get_components_by_class(unreal.StaticMeshComponent):
-                tname = comp.get_name().lower()
-                if any(k in tname for k in ("body", "hat", "char", "greybox", "visor")):
-                    comp.set_editor_property("visible", False)
-            if hasattr(bp, "simple_construction_script"):
-                scs = bp.get_editor_property("simple_construction_script")
-                if scs:
-                    for node in scs.get_all_nodes():
-                        tmpl = node.component_template
-                        if isinstance(tmpl, unreal.StaticMeshComponent):
-                            tname = tmpl.get_name().lower()
-                            if any(k in tname for k in ("body", "hat", "char", "greybox", "visor")):
-                                tmpl.set_editor_property("visible", False)
+                mesh_comp.set_editor_property("relative_rotation", mesh_rot)
+                mesh_comp.set_editor_property("visible", True)
+                mesh_comp.set_editor_property("hidden_in_game", False)
+
+            # Hide legacy procedural static blue/hat proxy components via SubobjectDataSubsystem
+            try:
+                sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+                for h in sds.k2_gather_subobject_data_for_blueprint(bp):
+                    d = sds.k2_find_subobject_data_from_handle(h)
+                    obj = unreal.SubobjectDataBlueprintFunctionLibrary.get_object(d)
+                    if isinstance(obj, unreal.StaticMeshComponent):
+                        sm = obj.get_editor_property("static_mesh")
+                        sname = sm.get_name().lower() if sm else ""
+                        oname = obj.get_name().lower()
+                        if any(k in sname or k in oname for k in ("sm_char", "sm_hat", "body", "hat", "visor", "greybox")):
+                            obj.set_editor_property("visible", False)
+                            obj.set_editor_property("hidden_in_game", True)
+            except Exception as sub_exc:
+                warn(f"SubobjectDataSubsystem hide note: {sub_exc}")
+
             unreal.BlueprintEditorLibrary.compile_blueprint(bp)
             EDITOR_ASSET_LIB.save_loaded_asset(bp, False)
-            log("Wired SK_Longhunter onto BP_PlayerCharacter.")
+            log(f"Wired upright SK_Longhunter onto BP_PlayerCharacter (rot={mesh_rot}).")
         except Exception as exc:
             warn(f"Could not auto-wire BP_PlayerCharacter: {exc}")
 
@@ -716,12 +738,24 @@ def clear_previous_cc0_dressing(actor_sub: Any) -> None:
         label = actor.get_actor_label()
         if label.startswith("CC0_") or label.startswith("PostProcess_FrontierCinematic"):
             actor_sub.destroy_actor(actor)
-        # Hide legacy procedural static pine/fern/boulder dressing so CC0 Nanite models take over
-        # (NEVER delete gameplay actors: Floor_CombatGym, VaultLog_*, Creek_ShallowWater,
+            continue
+        # Hide ALL legacy procedural static SM_Env_* meshes regardless of actor label
+        # (NEVER hide/destroy gameplay actors: Floor_CombatGym, VaultLog_*, Creek_ShallowWater,
         #  Campfire_CombatGym, FernStealth_Patch_*, NavMeshBounds_CombatGym, AI_*, PlayerStart_*)
-        elif any(label.startswith(p) for p in ("Env_PineTree_", "Env_Boulder_", "Env_FernCluster_", "Env_FallenLog_")):
+        if any(label.startswith(p) for p in ("VaultLog_", "Floor_CombatGym", "Creek_ShallowWater", "Campfire_CombatGym", "FernStealth_", "AI_", "PlayerStart_")):
+            continue
+        is_legacy_env = any(label.startswith(p) for p in ("Env_", "PineTree", "Boulder", "Fern", "FallenLog"))
+        if not is_legacy_env:
+            for smc in actor.get_components_by_class(unreal.StaticMeshComponent):
+                sm = smc.get_editor_property("static_mesh")
+                if sm and sm.get_name().startswith("SM_Env_"):
+                    is_legacy_env = True
+                    break
+        if is_legacy_env:
             actor.set_actor_hidden_in_game(True)
             actor.set_is_temporarily_hidden_in_editor(True)
+            for smc in actor.get_components_by_class(unreal.StaticMeshComponent):
+                smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
 
 
 def spawn_hism_actor(actor_sub: Any, label: str, mesh: Any, transforms: list[Any], cast_shadow: bool = True, no_collision: bool = False, affect_df: bool = False) -> Any:
@@ -850,9 +884,9 @@ def dress_combat_gym(
     # 5a. Dense Spruce & Pine Canopy (framing the clearing & lining the far side of the creek)
     fir_xforms: list[Any] = []
     pine_xforms: list[Any] = []
-    for _ in range(85):
-        x = rng.uniform(-8800.0, 8800.0)
-        y = rng.uniform(-8800.0, 8800.0)
+    for _ in range(200):
+        x = rng.uniform(-7800.0, 7800.0)
+        y = rng.uniform(-7800.0, 7800.0)
         if in_inner_clearing(x, y) or near_creek(x, y):
             continue
         yaw = rng.uniform(0.0, 360.0)
@@ -898,15 +932,15 @@ def dress_combat_gym(
                 sc = s_fern * rng.uniform(0.85, 1.35)
                 fern_xforms.append(unreal.Transform(unreal.Vector(fx, fy, -4.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
 
-    for _ in range(90):
+    for _ in range(180):
         # Bias 60% of ferns near the creek banks just like Gemini_Generated_Image.jpeg
         if rng.random() < 0.60:
-            x = rng.uniform(-6500.0, 6500.0)
+            x = rng.uniform(-5500.0, 5500.0)
             side = -1.0 if rng.random() < 0.5 else 1.0
             y = creek_center.y + side * rng.uniform(340.0, 950.0)
         else:
-            x = rng.uniform(-7500.0, 7500.0)
-            y = rng.uniform(-7500.0, 7500.0)
+            x = rng.uniform(-6500.0, 6500.0)
+            y = rng.uniform(-6500.0, 6500.0)
             if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 350.0 or abs(y - creek_center.y) < 280.0:
                 continue
         sc = s_fern * rng.uniform(0.85, 1.35)
@@ -977,20 +1011,20 @@ def dress_combat_gym(
         sun.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-28.0, yaw=32.0), False)
         dl = sun.get_component_by_class(unreal.DirectionalLightComponent)
         if dl:
-            try_set(dl, "intensity", 8.5)
+            try_set(dl, "intensity", 3.2)
             try_set(dl, "use_temperature", True)
-            try_set(dl, "temperature", 5400.0)
-            try_set(dl, "volumetric_scattering_intensity", 3.0)
+            try_set(dl, "temperature", 5300.0)
+            try_set(dl, "volumetric_scattering_intensity", 2.2)
             try_set(dl, "enable_light_shaft_occlusion", True)
             try_set(dl, "enable_light_shaft_bloom", True)
-            try_set(dl, "light_shaft_bloom_scale", 0.35)
+            try_set(dl, "light_shaft_bloom_scale", 0.25)
             try_set(dl, "atmosphere_sun_light", True)
 
     skylight = by_label.get("Ambient_SkyLight")
     if skylight:
         sl = skylight.get_component_by_class(unreal.SkyLightComponent)
         if sl:
-            try_set(sl, "intensity", 1.15)
+            try_set(sl, "intensity", 0.45)
             try_set(sl, "real_time_capture", True)
             if hdri_tex:
                 try_set(sl, "cubemap", hdri_tex)
@@ -999,14 +1033,14 @@ def dress_combat_gym(
     if fog:
         hf = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
         if hf:
-            try_set(hf, "fog_density", 0.0018)
+            try_set(hf, "fog_density", 0.0022)
             try_set(hf, "fog_height_falloff", 0.25)
-            try_set(hf, "fog_inscattering_luminance", unreal.LinearColor(0.56, 0.62, 0.58, 1.0))
+            try_set(hf, "fog_inscattering_luminance", unreal.LinearColor(0.38, 0.44, 0.40, 1.0))
             try_set(hf, "enable_volumetric_fog", True)
             try_set(hf, "volumetric_fog_scattering_distribution", 0.72)
-            try_set(hf, "volumetric_fog_extinction_scale", 0.35)
-            try_set(hf, "volumetric_fog_distance", 6000.0)
-            try_set(hf, "volumetric_fog_albedo", unreal.Color(218, 224, 212, 255))
+            try_set(hf, "volumetric_fog_extinction_scale", 0.40)
+            try_set(hf, "volumetric_fog_distance", 6500.0)
+            try_set(hf, "volumetric_fog_albedo", unreal.Color(200, 210, 196, 255))
 
     # Unbound Cinematic Post-Process Volume
     pp = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 200))
