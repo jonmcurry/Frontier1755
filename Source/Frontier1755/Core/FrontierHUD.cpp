@@ -148,130 +148,145 @@ void AFrontierHUD::DrawHUD()
 	const float ViewportW = Canvas->ClipX;
 	const float ViewportH = Canvas->ClipY;
 
-	// 1. Top-Left: Active Historical Background & Live Mastery Multipliers
-	const FString BgTitle = Snapshot.ActiveBackgroundName.IsEmpty()
-		? TEXT("Background: Frontier Wanderer")
-		: FString::Printf(TEXT("Background: %s"), *Snapshot.ActiveBackgroundName.ToString());
-
-	const FString MasteryLine = FString::Printf(
-		TEXT("Reload x%.2f  |  Aim Sway x%.2f  |  Parry Window +%.0f ms"),
-		Snapshot.ReloadSpeedMult,
-		Snapshot.AimSwayMult,
-		Snapshot.ParryWindowBonus * 1000.0f);
-
-	DrawRect(FLinearColor(0.04f, 0.04f, 0.05f, 0.72f), 24.0f, 22.0f, 430.0f, 56.0f);
-	DrawText(BgTitle, FLinearColor(0.95f, 0.85f, 0.62f, 1.0f), 34.0f, 28.0f, BodyFont, 1.05f);
-	DrawText(MasteryLine, FLinearColor(0.80f, 0.82f, 0.84f, 1.0f), 34.0f, 50.0f, BodyFont, 0.90f);
-
-	if (Snapshot.bIsObscuredBySmoke)
-	{
-		DrawRect(FLinearColor(0.15f, 0.18f, 0.20f, 0.85f), 24.0f, 86.0f, 290.0f, 28.0f);
-		DrawText(TEXT("[GUNSMOKE CONCEALMENT ACTIVE]"), FLinearColor(0.72f, 0.92f, 0.98f, 1.0f), 34.0f, 92.0f, BodyFont, 0.95f);
-	}
-
-	// 2. Bottom-Left: Health, Posture, and Stamina Bars
-	const float BarsX = 28.0f;
-	const float BarsBaseY = ViewportH - 126.0f;
-	const float BarW = 280.0f;
+	// 1. Bottom-Left: Minimalist Frontier Vitals Panel (HP / POSTURE / STAMINA)
+	const float PanelW = 356.0f;
+	const float PanelH = 122.0f;
+	const float PanelX = 24.0f;
+	const float PanelY = ViewportH - PanelH - 24.0f;
+	const float LabelX = PanelX + 14.0f;
+	const float BarX = PanelX + 108.0f;
+	const float BarW = PanelW - 124.0f;
 	const float BarH = 20.0f;
 
-	DrawStatusBar(
-		BarsX,
-		BarsBaseY,
+	DrawRect(FLinearColor(0.05f, 0.05f, 0.04f, 0.72f), PanelX, PanelY, PanelW, PanelH);
+
+	DrawMinimalStatusBar(
+		LabelX,
+		BarX,
+		PanelY + 14.0f,
 		BarW,
 		BarH,
 		Snapshot.Health / Snapshot.MaxHealth,
-		FLinearColor(0.72f, 0.16f, 0.14f, 0.95f),
-		FString::Printf(TEXT("HEALTH  %.0f / %.0f"), Snapshot.Health, Snapshot.MaxHealth));
+		FLinearColor(0.58f, 0.21f, 0.19f, 0.95f),
+		TEXT("HP"));
 
 	const FLinearColor PostureColor = Snapshot.bIsPostureBroken
-		? FLinearColor(0.95f, 0.22f, 0.10f, 1.0f)
+		? FLinearColor(0.86f, 0.22f, 0.14f, 1.0f)
 		: (Snapshot.bIsParryWindowActive
-			? FLinearColor(0.45f, 0.92f, 1.0f, 1.0f)
-			: FLinearColor(0.88f, 0.66f, 0.18f, 0.95f));
+			? FLinearColor(0.42f, 0.85f, 0.92f, 1.0f)
+			: FLinearColor(0.66f, 0.56f, 0.24f, 0.95f));
 
-	const FString PostureSuffix = Snapshot.bIsPostureBroken
-		? TEXT(" [BROKEN!]")
-		: (Snapshot.bIsParryWindowActive ? TEXT(" [PARRY]") : (Snapshot.bIsBlocking ? TEXT(" [GUARD]") : TEXT("")));
-
-	DrawStatusBar(
-		BarsX,
-		BarsBaseY + 32.0f,
+	DrawMinimalStatusBar(
+		LabelX,
+		BarX,
+		PanelY + 51.0f,
 		BarW,
 		BarH,
 		Snapshot.Posture / Snapshot.MaxPosture,
 		PostureColor,
-		FString::Printf(TEXT("POSTURE %.0f / %.0f%s"), Snapshot.Posture, Snapshot.MaxPosture, *PostureSuffix));
+		TEXT("POSTURE"));
 
-	DrawStatusBar(
-		BarsX,
-		BarsBaseY + 64.0f,
+	DrawMinimalStatusBar(
+		LabelX,
+		BarX,
+		PanelY + 88.0f,
 		BarW,
 		BarH,
 		Snapshot.Stamina / Snapshot.MaxStamina,
-		FLinearColor(0.24f, 0.62f, 0.34f, 0.95f),
-		FString::Printf(TEXT("STAMINA %.0f / %.0f"), Snapshot.Stamina, Snapshot.MaxStamina));
+		FLinearColor(0.29f, 0.50f, 0.34f, 0.95f),
+		TEXT("STAMINA"));
 
-	// 3. Bottom-Right: Equipped Weapon, 4-Stage Reload Checkpoints, and Powder Dampness
-	const float PanelW = 360.0f;
-	const float PanelH = 104.0f;
-	const float PanelX = ViewportW - PanelW - 28.0f;
-	const float PanelY = ViewportH - PanelH - 22.0f;
-
-	DrawRect(FLinearColor(0.04f, 0.04f, 0.05f, 0.76f), PanelX, PanelY, PanelW, PanelH);
-
-	const FString StanceTag = Snapshot.bIsWeaponDrawn
-		? TEXT("DRAWN")
-		: (Snapshot.bIsBladeWeapon ? TEXT("SHEATHED [Hold Heavy: Iaijutsu]") : TEXT("HOLSTERED"));
-
-	DrawText(
-		FString::Printf(TEXT("%s  (%s)"), *Snapshot.ActiveWeaponName.ToString(), *StanceTag),
-		FLinearColor(0.96f, 0.90f, 0.74f, 1.0f),
-		PanelX + 12.0f,
-		PanelY + 10.0f,
-		BodyFont,
-		1.0f);
-
-	if (Snapshot.bIsRangedWeapon)
+	if (Snapshot.bIsObscuredBySmoke)
 	{
-		FString StagePips;
-		for (int32 StageIdx = 1; StageIdx <= 4; ++StageIdx)
+		DrawRect(FLinearColor(0.10f, 0.12f, 0.13f, 0.78f), PanelX, PanelY - 34.0f, 240.0f, 26.0f);
+		DrawText(TEXT("CONCEALED IN GUNSMOKE"), FLinearColor(0.76f, 0.88f, 0.90f, 0.95f), PanelX + 12.0f, PanelY - 29.0f, BodyFont, 0.85f);
+	}
+
+	// 2. Optional Extended Telemetry (Top-Left Background/Mastery & Bottom-Right Weapon/Reload Panel)
+	const bool bShowWeaponContext = bShowExtendedTelemetry || Snapshot.bIsReloading || Snapshot.bIsAiming || (Snapshot.bIsRangedWeapon && Snapshot.PowderDampness > 0.05f);
+
+	if (bShowExtendedTelemetry)
+	{
+		const FString BgTitle = Snapshot.ActiveBackgroundName.IsEmpty()
+			? TEXT("Background: Frontier Wanderer")
+			: FString::Printf(TEXT("Background: %s"), *Snapshot.ActiveBackgroundName.ToString());
+
+		const FString MasteryLine = FString::Printf(
+			TEXT("Reload x%.2f  |  Aim Sway x%.2f  |  Parry Window +%.0f ms"),
+			Snapshot.ReloadSpeedMult,
+			Snapshot.AimSwayMult,
+			Snapshot.ParryWindowBonus * 1000.0f);
+
+		DrawRect(FLinearColor(0.04f, 0.04f, 0.05f, 0.72f), 24.0f, 22.0f, 430.0f, 56.0f);
+		DrawText(BgTitle, FLinearColor(0.95f, 0.85f, 0.62f, 1.0f), 34.0f, 28.0f, BodyFont, 1.05f);
+		DrawText(MasteryLine, FLinearColor(0.80f, 0.82f, 0.84f, 1.0f), 34.0f, 50.0f, BodyFont, 0.90f);
+	}
+
+	if (bShowWeaponContext)
+	{
+		const float WepPanelW = 340.0f;
+		const float WepPanelH = 92.0f;
+		const float WepPanelX = ViewportW - WepPanelW - 24.0f;
+		const float WepPanelY = ViewportH - WepPanelH - 24.0f;
+
+		DrawRect(FLinearColor(0.05f, 0.05f, 0.04f, 0.72f), WepPanelX, WepPanelY, WepPanelW, WepPanelH);
+
+		const FString StanceTag = Snapshot.bIsWeaponDrawn
+			? TEXT("DRAWN")
+			: (Snapshot.bIsBladeWeapon ? TEXT("SHEATHED") : TEXT("HOLSTERED"));
+
+		DrawText(
+			FString::Printf(TEXT("%s  (%s)"), *Snapshot.ActiveWeaponName.ToString(), *StanceTag),
+			FLinearColor(0.92f, 0.86f, 0.72f, 0.95f),
+			WepPanelX + 12.0f,
+			WepPanelY + 10.0f,
+			BodyFont,
+			0.95f);
+
+		if (Snapshot.bIsRangedWeapon)
 		{
-			StagePips += (StageIdx <= Snapshot.CurrentReloadStage) ? TEXT("[#] ") : TEXT("[ ] ");
+			FString StagePips;
+			for (int32 StageIdx = 1; StageIdx <= 4; ++StageIdx)
+			{
+				StagePips += (StageIdx <= Snapshot.CurrentReloadStage) ? TEXT("[#] ") : TEXT("[ ] ");
+			}
+
+			const FString ReloadStatus = Snapshot.bIsReloading
+				? FString::Printf(TEXT("RELOADING %s (%d/4)"), *StagePips, Snapshot.CurrentReloadStage)
+				: (Snapshot.CurrentReloadStage >= 4
+					? FString::Printf(TEXT("READY %s"), *StagePips)
+					: FString::Printf(TEXT("STAGE %s (%d/4 - R)"), *StagePips, Snapshot.CurrentReloadStage));
+
+			const FLinearColor ReloadColor = (Snapshot.CurrentReloadStage >= 4)
+				? FLinearColor(0.55f, 0.82f, 0.55f, 1.0f)
+				: FLinearColor(0.88f, 0.72f, 0.34f, 1.0f);
+
+			DrawText(ReloadStatus, ReloadColor, WepPanelX + 12.0f, WepPanelY + 36.0f, BodyFont, 0.88f);
+
+			const int32 DampPct = FMath::RoundToInt(Snapshot.PowderDampness * 100.0f);
+			if (DampPct > 5 || bShowExtendedTelemetry)
+			{
+				const FLinearColor PowderColor = (DampPct > 5)
+					? FLinearColor(0.52f, 0.76f, 0.94f, 1.0f)
+					: FLinearColor(0.75f, 0.76f, 0.73f, 0.90f);
+
+				const FString PowderLine = (DampPct > 5)
+					? FString::Printf(TEXT("Powder Damp: %d%% (Dry at Campfire)"), DampPct)
+					: TEXT("Powder: Dry");
+
+				DrawText(PowderLine, PowderColor, WepPanelX + 12.0f, WepPanelY + 62.0f, BodyFont, 0.86f);
+			}
 		}
-
-		const FString ReloadStatus = Snapshot.bIsReloading
-			? FString::Printf(TEXT("RELOADING %s (%d/4)"), *StagePips, Snapshot.CurrentReloadStage)
-			: (Snapshot.CurrentReloadStage >= 4
-				? FString::Printf(TEXT("READY %s (Full-Cock)"), *StagePips)
-				: FString::Printf(TEXT("STAGE %s (%d/4 - Press R)"), *StagePips, Snapshot.CurrentReloadStage));
-
-		const FLinearColor ReloadColor = (Snapshot.CurrentReloadStage >= 4)
-			? FLinearColor(0.55f, 0.90f, 0.55f, 1.0f)
-			: FLinearColor(0.95f, 0.76f, 0.34f, 1.0f);
-
-		DrawText(ReloadStatus, ReloadColor, PanelX + 12.0f, PanelY + 38.0f, BodyFont, 0.92f);
-
-		const int32 DampPct = FMath::RoundToInt(Snapshot.PowderDampness * 100.0f);
-		const FLinearColor PowderColor = (DampPct > 5)
-			? FLinearColor(0.45f, 0.75f, 0.98f, 1.0f)
-			: FLinearColor(0.78f, 0.80f, 0.78f, 1.0f);
-
-		const FString PowderLine = (DampPct > 5)
-			? FString::Printf(TEXT("Powder Dampness: %d%% [DAMP - Dry at Campfire]"), DampPct)
-			: TEXT("Powder Dampness: 0% (Dry Pan)");
-
-		DrawText(PowderLine, PowderColor, PanelX + 12.0f, PanelY + 66.0f, BodyFont, 0.90f);
-	}
-	else
-	{
-		const FString MeleeHint = Snapshot.bIsBladeWeapon
-			? TEXT("[LMB] Combo  [RMB] Parry/Guard  [R] Sheathe/Draw")
-			: TEXT("[LMB] Combo  [RMB] Parry/Guard  [Q] Quick-Swap");
-		DrawText(MeleeHint, FLinearColor(0.80f, 0.82f, 0.84f, 1.0f), PanelX + 12.0f, PanelY + 46.0f, BodyFont, 0.88f);
+		else if (bShowExtendedTelemetry)
+		{
+			const FString MeleeHint = Snapshot.bIsBladeWeapon
+				? TEXT("[LMB] Combo  [RMB] Parry  [R] Sheathe")
+				: TEXT("[LMB] Combo  [RMB] Parry  [Q] Swap");
+			DrawText(MeleeHint, FLinearColor(0.78f, 0.80f, 0.78f, 0.95f), WepPanelX + 12.0f, WepPanelY + 42.0f, BodyFont, 0.86f);
+		}
 	}
 
-	// 4. Center Screen: Dynamic Ballistic Spread Reticle & Campfire Interaction Prompt
+	// 3. Center Screen: Dynamic Ballistic Spread Reticle & Campfire Interaction Prompt
 	if (Snapshot.bIsAiming)
 	{
 		DrawAimReticle(ViewportW * 0.5f, ViewportH * 0.5f, Snapshot.EffectiveSpreadDegrees);
@@ -279,41 +294,53 @@ void AFrontierHUD::DrawHUD()
 
 	if (Snapshot.bNearInteractiveCampfire)
 	{
-		const float PromptW = 470.0f;
-		const float PromptH = 36.0f;
+		const float PromptW = 440.0f;
+		const float PromptH = 34.0f;
 		const float PromptX = (ViewportW - PromptW) * 0.5f;
-		const float PromptY = ViewportH - 175.0f;
+		const float PromptY = ViewportH - 168.0f;
 
-		DrawRect(FLinearColor(0.08f, 0.05f, 0.02f, 0.86f), PromptX, PromptY, PromptW, PromptH);
+		DrawRect(FLinearColor(0.06f, 0.05f, 0.04f, 0.78f), PromptX, PromptY, PromptW, PromptH);
 		DrawText(
-			FString::Printf(TEXT("[E] Campfire: Dry Powder & Cycle Background (%d Presets)"), FMath::Max(Snapshot.NearbyCampfirePresetCount, 5)),
-			FLinearColor(1.0f, 0.84f, 0.45f, 1.0f),
+			FString::Printf(TEXT("[E] Campfire: Dry Powder & Cycle Background (%d)"), FMath::Max(Snapshot.NearbyCampfirePresetCount, 5)),
+			FLinearColor(0.92f, 0.82f, 0.56f, 0.98f),
 			PromptX + 14.0f,
 			PromptY + 8.0f,
 			BodyFont,
-			0.98f);
+			0.92f);
 	}
 }
 
-void AFrontierHUD::DrawStatusBar(
-	float InX,
+void AFrontierHUD::DrawMinimalStatusBar(
+	float InLabelX,
+	float InBarX,
 	float InY,
-	float InWidth,
-	float InHeight,
+	float InBarWidth,
+	float InBarHeight,
 	float InPct,
 	const FLinearColor& InFillColor,
 	const FString& InLabel)
 {
 	const float ClampedPct = FMath::Clamp(InPct, 0.0f, 1.0f);
-	DrawRect(FLinearColor(0.05f, 0.05f, 0.06f, 0.80f), InX, InY, InWidth, InHeight);
+	UFont* SmallFont = GEngine ? GEngine->GetSmallFont() : nullptr;
 
+	// Muted warm-parchment label on the left
+	DrawText(InLabel, FLinearColor(0.84f, 0.81f, 0.72f, 0.95f), InLabelX, InY + 2.0f, SmallFont, 0.95f);
+
+	// Recessed dark bar track
+	DrawRect(FLinearColor(0.08f, 0.08f, 0.07f, 0.82f), InBarX, InY, InBarWidth, InBarHeight);
+
+	// Desaturated earthy fill
 	if (ClampedPct > KINDA_SMALL_NUMBER)
 	{
-		DrawRect(InFillColor, InX + 2.0f, InY + 2.0f, (InWidth - 4.0f) * ClampedPct, InHeight - 4.0f);
+		DrawRect(InFillColor, InBarX + 2.0f, InY + 2.0f, (InBarWidth - 4.0f) * ClampedPct, InBarHeight - 4.0f);
 	}
 
-	UFont* SmallFont = GEngine ? GEngine->GetSmallFont() : nullptr;
-	DrawText(InLabel, FLinearColor::White, InX + 8.0f, InY + 2.0f, SmallFont, 0.95f);
+	// Crisp 1px muted-tan border frame matching the frontier aesthetic
+	const FLinearColor BorderColor(0.45f, 0.42f, 0.34f, 0.85f);
+	DrawLine(InBarX, InY, InBarX + InBarWidth, InY, BorderColor, 1.0f);
+	DrawLine(InBarX, InY + InBarHeight, InBarX + InBarWidth, InY + InBarHeight, BorderColor, 1.0f);
+	DrawLine(InBarX, InY, InBarX, InY + InBarHeight, BorderColor, 1.0f);
+	DrawLine(InBarX + InBarWidth, InY, InBarX + InBarWidth, InY + InBarHeight, BorderColor, 1.0f);
 }
 
 void AFrontierHUD::DrawAimReticle(float InCenterX, float InCenterY, float InSpreadDegrees)

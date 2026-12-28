@@ -17,7 +17,8 @@
 
 AFrontierCampfireActor::AFrontierCampfireActor()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickInterval = 0.033f;
 
 	SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
 	SetRootComponent(SceneRoot);
@@ -28,10 +29,13 @@ AFrontierCampfireActor::AFrontierCampfireActor()
 
 	FireWarmLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireWarmLight"));
 	FireWarmLight->SetupAttachment(SceneRoot);
-	FireWarmLight->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
-	FireWarmLight->SetIntensity(4500.0f);
-	FireWarmLight->SetAttenuationRadius(950.0f);
-	FireWarmLight->SetLightColor(FLinearColor(1.0f, 0.56f, 0.20f));
+	FireWarmLight->SetRelativeLocation(FVector(0.0f, 0.0f, 52.0f));
+	FireWarmLight->SetIntensity(BaseFireLightIntensity);
+	FireWarmLight->SetAttenuationRadius(1100.0f);
+	FireWarmLight->SetSourceRadius(22.0f);
+	FireWarmLight->bUseTemperature = true;
+	FireWarmLight->Temperature = 2350.0f;
+	FireWarmLight->SetLightColor(FLinearColor(1.0f, 0.54f, 0.18f));
 
 	InteractionSphere = CreateDefaultSubobject<USphereComponent>(TEXT("InteractionSphere"));
 	InteractionSphere->SetupAttachment(SceneRoot);
@@ -52,6 +56,25 @@ void AFrontierCampfireActor::BeginPlay()
 	}
 
 	EnsureDefaultBackgroundPresetsLoaded();
+}
+
+void AFrontierCampfireActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (!FireWarmLight || FireFlickerAmplitude <= KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+
+	FlickerElapsedSeconds += DeltaSeconds;
+	const float WaveA = FMath::Sin(FlickerElapsedSeconds * 7.3f);
+	const float WaveB = FMath::Sin(FlickerElapsedSeconds * 13.7f + 1.1f) * 0.55f;
+	const float WaveC = FMath::Sin(FlickerElapsedSeconds * 23.1f + 2.4f) * 0.30f;
+	const float Combined = (WaveA + WaveB + WaveC) / 1.85f;
+
+	FireWarmLight->SetIntensity(FMath::Max(0.0f, BaseFireLightIntensity * (1.0f + Combined * FireFlickerAmplitude)));
+	FireWarmLight->SetRelativeLocation(FVector(WaveB * 2.5f, WaveC * 2.5f, 52.0f + WaveA * 3.0f));
 }
 
 bool AFrontierCampfireActor::InteractWithCampfire(AActor* InteractingActor, int32 OptionalBackgroundIndex)

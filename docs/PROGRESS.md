@@ -4,7 +4,7 @@
 - **Last Verified macOS Editor Build (`Frontier1755Editor Mac Development`, UE 5.8.4 / Apple Clang 21.1.6):** `PASS` (`Result: Succeeded`, `0 errors, 0 warnings`)
 - **Last Verified macOS Standalone Game Build (`Frontier1755 Mac Development`, `WITH_EDITOR=0` + Xcode PostBuildSync):** `PASS` (`Result: Succeeded`, `0 errors, 0 warnings`)
 - **Last Verified Headless Automation Suite (`UnrealEditor-Cmd -NullRHI`):** `PASS` (`18/18 C++ & Map_CombatGym disk read-back tests passed across Milestones 1–4 + HUD/Persistence/Animation/WeaponBPs/GAS+NavMesh, EXIT CODE: 0`)
-- **Windows (`Win64` MSVC) Build Status:** Pending verification on Windows 11 host (strict C++20 IWYU, `EngineIncludeOrderVersion.Unreal5_8`, zero platform headers, non-shadowed identifiers enforced).
+- **Windows (`Win64` MSVC) Build Status:** `PASS` (`Frontier1755Editor Win64 Development`, UE 5.9 / MSVC 14.44.35230, `Result: Succeeded`, `0 errors`).
 
 ---
 
@@ -188,10 +188,23 @@
 
 ---
 
+## Visual Upgrade Pass (Option A): CC0 Photoscanned Forest Kit & UE 5.9 Scene Assembly — `COMPLETE`
+
+### Completed Scripts, Assets, C++ Visuals & Level Dressing
+- [x] **CC0 Forest Kit & License Manifest (`Scripts/fetch_cc0_forest_kit.py`, `docs/CC0_ASSET_LICENSES.md`):** Downloaded 203 MD5-verified Poly Haven CC0 1.0 files (`2.23 GB`: 14 photoscanned `.fbx` models, 7 2K PBR texture sets with DirectX normals, and `misty_pines_2k.hdr`).
+- [x] **Terrain Heightmap & Weightmaps (`Scripts/generate_combatgym_terrain.py`):** Generated 505×505 16-bit `Map_CombatGym_Heightmap.png` + 4 layer weightmaps (`Weight_ForestFloor.png`, `Weight_LeafLitter.png`, `Weight_MudBank.png`, `Weight_CreekBed.png`) in `Content/Frontier1755/Art/Terrain/`.
+- [x] **Automated UE 5.9 Import, Shaders & Scene Script (`Scripts/upgrade_frontier_visuals.py`):**
+  - Imported all 14 CC0 models as Nanite Static Meshes (`SM_CC0_*`) with `PreserveArea` on foliage, plus 2K PBR texture sets and `T_HDRI_MistyPines`.
+  - Built 4 UE5 Master Materials (`M_Frontier_CC0_PropMaster` with `VertexNormalWS.Z` top-moss blending, `M_Frontier_CC0_FoliageMaster` `TwoSidedFoliage`, `M_Frontier_ForestGround_Auto` world-aligned 3-layer forest floor, and `M_Frontier_CreekWater_SLW` `SingleLayerWater`).
+  - Imported `SK_Longhunter.fbx` (`SK_Longhunter`) and wired it onto `BP_PlayerCharacter`.
+  - Dressed `Map_CombatGym.umap` with dense CC0 spruce/pine canopy, saplings, shrubs, creekside ferns, mossy boulders, fallen logs over `VaultLog_*`, stone-ring campfire + firewood, `SingleLayerWater` creek, back-lit `Sun_DirectionalLight`, Volumetric `ExponentialHeightFog`, and `PostProcess_FrontierCinematic`.
+- [x] **Minimalist HUD & Campfire Flicker (`FrontierHUD.h/.cpp`, `FrontierCampfireActor.h/.cpp`):** Restyled `AFrontierHUD` to a clean bottom-left `HP`/`POSTURE`/`STAMINA` panel (with optional `bShowExtendedTelemetry`) and added organic 30 Hz multi-sine firelight flicker to `AFrontierCampfireActor`.
+
+---
+
 ## Architecture & Vertical Slice Completion Summary (`100% Engineering Parity`)
 All 4 vertical-slice milestones in `docs/04_VERTICAL_SLICE_BUILD_PLAN.md`, all 31 C++ header/source pairs, and all 4 Architecture Parity items in `docs/01_SYSTEM_ARCHITECTURE.md` are **`COMPLETE` (`0` engineering items remaining, `18/18` headless automation tests passing)**.
 
 ### External / Host-Dependent Follow-Ups
 - [ ] Configure `git remote add origin <REMOTE_URL>` + `git push` (with Git LFS enabled for `.uasset`/`.umap` files).
-- [ ] Run `Win64` MSVC compile check on a Windows 11 host (`UnrealBuildTool Frontier1755Editor Win64 Development`).
-- [ ] Import production art/audio assets (`USkeletalMesh` characters & weapons with named sockets, `UAnimMontage` clips with `Reload_Stage1..4` sections and `UAnimNotify*` windows, Niagara VFX bursts, and MetaSounds flintlock/blade SFX).
+- [ ] Wire `AnimBlueprint` + retargeted Mixamo locomotion/combat animations onto `SK_Longhunter` (`UFrontierAnimInstance`) and add Niagara campfire flame/smoke emitters.

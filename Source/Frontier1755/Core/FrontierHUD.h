@@ -117,12 +117,21 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Frontier|HUD")
 	static bool BuildCharacterStatusSnapshot(const AFrontierCharacterBase* InCharacter, FFrontierHUDStatusSnapshot& OutSnapshot);
 
+	/**
+	 * When false (default), renders the clean minimalist bottom-left HP/Posture/Stamina HUD
+	 * with contextual aiming/reload/damp-powder/campfire prompts.
+	 * Set true to show full vertical-slice debug telemetry panels.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontier|HUD")
+	bool bShowExtendedTelemetry = false;
+
 private:
-	void DrawStatusBar(
-		float InX,
+	void DrawMinimalStatusBar(
+		float InLabelX,
+		float InBarX,
 		float InY,
-		float InWidth,
-		float InHeight,
+		float InBarWidth,
+		float InBarHeight,
 		float InPct,
 		const FLinearColor& InFillColor,
 		const FString& InLabel);

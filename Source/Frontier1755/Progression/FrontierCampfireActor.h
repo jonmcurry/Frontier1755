@@ -36,6 +36,7 @@ public:
 	AFrontierCampfireActor();
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 
 	/**
 	 * Dries all black powder on InteractingActor (PowderDampness = 0.0f), restores vitals,
@@ -76,6 +77,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontier|Campfire", meta = (ClampMin = "80.0"))
 	float InteractionRadiusCm = 280.0f;
 
+	/** Base point-light intensity (lumens/unitless) before organic campfire flicker modulation. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontier|Campfire|Visuals", meta = (ClampMin = "0.0"))
+	float BaseFireLightIntensity = 5200.0f;
+
+	/** Fractional flicker amplitude (0.22 = +/- 22% organic firelight warmth). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontier|Campfire|Visuals", meta = (ClampMin = "0.0", ClampMax = "0.8"))
+	float FireFlickerAmplitude = 0.22f;
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Components")
 	TObjectPtr<USceneComponent> SceneRoot = nullptr;
@@ -91,6 +100,7 @@ protected:
 
 private:
 	int32 CurrentCycleIndex = -1;
+	float FlickerElapsedSeconds = 0.0f;
 };
 
 /**
