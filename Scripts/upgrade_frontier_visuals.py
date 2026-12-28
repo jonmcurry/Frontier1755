@@ -724,7 +724,7 @@ def clear_previous_cc0_dressing(actor_sub: Any) -> None:
             actor.set_is_temporarily_hidden_in_editor(True)
 
 
-def spawn_hism_actor(actor_sub: Any, label: str, mesh: Any, transforms: list[Any], cast_shadow: bool = True, no_collision: bool = False) -> Any:
+def spawn_hism_actor(actor_sub: Any, label: str, mesh: Any, transforms: list[Any], cast_shadow: bool = True, no_collision: bool = False, affect_df: bool = False) -> Any:
     if not mesh or not transforms:
         return None
     last_actor = None
@@ -736,6 +736,7 @@ def spawn_hism_actor(actor_sub: Any, label: str, mesh: Any, transforms: list[Any
         if smc:
             smc.set_static_mesh(mesh)
             smc.set_editor_property("cast_shadow", cast_shadow)
+            smc.set_editor_property("affect_distance_field_lighting", affect_df)
             if no_collision:
                 smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
             else:
@@ -827,7 +828,7 @@ def dress_combat_gym(
     # 5a. Dense Spruce & Pine Canopy (framing the clearing & lining the far side of the creek)
     fir_xforms: list[Any] = []
     pine_xforms: list[Any] = []
-    for _ in range(180):
+    for _ in range(85):
         x = rng.uniform(-8800.0, 8800.0)
         y = rng.uniform(-8800.0, 8800.0)
         if in_inner_clearing(x, y) or near_creek(x, y):
@@ -836,32 +837,32 @@ def dress_combat_gym(
         tilt_x = rng.uniform(-2.5, 2.5)
         tilt_y = rng.uniform(-2.5, 2.5)
         sc = rng.uniform(0.95, 1.55)
-        xf = unreal.Transform(unreal.Vector(x, y, -18.0), unreal.Rotator(tilt_x, yaw, tilt_y), unreal.Vector(sc, sc, sc * rng.uniform(0.95, 1.25)))
+        xf = unreal.Transform(unreal.Vector(x, y, -18.0), unreal.Rotator(roll=tilt_x, pitch=tilt_y, yaw=yaw), unreal.Vector(sc, sc, sc * rng.uniform(0.95, 1.25)))
         if rng.random() < 0.65:
             fir_xforms.append(xf)
         else:
             pine_xforms.append(xf)
 
-    spawn_hism_actor(actor_sub, "CC0_Forest_FirCanopy", meshes_by_role.get("canopy_spruce"), fir_xforms, cast_shadow=True, no_collision=False)
-    spawn_hism_actor(actor_sub, "CC0_Forest_PineCanopy", meshes_by_role.get("canopy_pine"), pine_xforms, cast_shadow=True, no_collision=False)
+    spawn_hism_actor(actor_sub, "CC0_Forest_FirCanopy", meshes_by_role.get("canopy_spruce"), fir_xforms, cast_shadow=True, no_collision=False, affect_df=False)
+    spawn_hism_actor(actor_sub, "CC0_Forest_PineCanopy", meshes_by_role.get("canopy_pine"), pine_xforms, cast_shadow=True, no_collision=False, affect_df=False)
 
     # 5b. Mid-story saplings & woodland shrubs
     sap_xforms: list[Any] = []
     shrub_xforms: list[Any] = []
-    for _ in range(110):
+    for _ in range(50):
         x = rng.uniform(-8200.0, 8200.0)
         y = rng.uniform(-8200.0, 8200.0)
         if in_inner_clearing(x, y) or near_creek(x, y):
             continue
         sc = rng.uniform(0.85, 1.4)
-        xf = unreal.Transform(unreal.Vector(x, y, -6.0), unreal.Rotator(0.0, rng.uniform(0, 360), 0.0), unreal.Vector(sc, sc, sc))
+        xf = unreal.Transform(unreal.Vector(x, y, -6.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc))
         if rng.random() < 0.55:
             sap_xforms.append(xf)
         else:
             shrub_xforms.append(xf)
 
-    spawn_hism_actor(actor_sub, "CC0_Forest_FirSaplings", meshes_by_role.get("sapling_spruce"), sap_xforms, cast_shadow=True, no_collision=True)
-    spawn_hism_actor(actor_sub, "CC0_Forest_Shrubs", meshes_by_role.get("woodland_shrub"), shrub_xforms, cast_shadow=True, no_collision=True)
+    spawn_hism_actor(actor_sub, "CC0_Forest_FirSaplings", meshes_by_role.get("sapling_spruce"), sap_xforms, cast_shadow=True, no_collision=True, affect_df=False)
+    spawn_hism_actor(actor_sub, "CC0_Forest_Shrubs", meshes_by_role.get("woodland_shrub"), shrub_xforms, cast_shadow=True, no_collision=True, affect_df=False)
 
     # 5c. Ferns (dense along creek banks, around FernStealth_Patch_* volumes, and under trees)
     fern_xforms: list[Any] = []
@@ -869,13 +870,13 @@ def dress_combat_gym(
         fa = by_label.get(fname)
         if fa:
             floc = fa.get_actor_location()
-            for _ in range(28):
+            for _ in range(18):
                 fx = floc.x + rng.uniform(-320.0, 320.0)
                 fy = floc.y + rng.uniform(-320.0, 320.0)
                 sc = rng.uniform(1.0, 1.65)
-                fern_xforms.append(unreal.Transform(unreal.Vector(fx, fy, -4.0), unreal.Rotator(0, rng.uniform(0, 360), 0), unreal.Vector(sc, sc, sc)))
+                fern_xforms.append(unreal.Transform(unreal.Vector(fx, fy, -4.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
 
-    for _ in range(180):
+    for _ in range(90):
         # Bias 60% of ferns near the creek banks just like Gemini_Generated_Image.jpeg
         if rng.random() < 0.60:
             x = rng.uniform(-6500.0, 6500.0)
@@ -887,14 +888,14 @@ def dress_combat_gym(
             if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 350.0 or abs(y - creek_center.y) < 280.0:
                 continue
         sc = rng.uniform(0.85, 1.55)
-        fern_xforms.append(unreal.Transform(unreal.Vector(x, y, -4.0), unreal.Rotator(rng.uniform(-5, 5), rng.uniform(0, 360), rng.uniform(-5, 5)), unreal.Vector(sc, sc, sc)))
+        fern_xforms.append(unreal.Transform(unreal.Vector(x, y, -4.0), unreal.Rotator(roll=rng.uniform(-5, 5), pitch=rng.uniform(-5, 5), yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
 
-    spawn_hism_actor(actor_sub, "CC0_Forest_Ferns", meshes_by_role.get("fern_cluster"), fern_xforms, cast_shadow=True, no_collision=True)
+    spawn_hism_actor(actor_sub, "CC0_Forest_Ferns", meshes_by_role.get("fern_cluster"), fern_xforms, cast_shadow=True, no_collision=True, affect_df=False)
 
     # 5d. Mossy Boulders lining the shallow creek & clearing perimeter
     rock_a_xforms: list[Any] = []
     rock_b_xforms: list[Any] = []
-    for _ in range(75):
+    for _ in range(55):
         if rng.random() < 0.72:
             x = rng.uniform(-6500.0, 6500.0)
             y = creek_center.y + rng.uniform(-580.0, 580.0)
@@ -904,41 +905,41 @@ def dress_combat_gym(
             if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 550.0:
                 continue
         sc = rng.uniform(0.65, 1.75)
-        xf = unreal.Transform(unreal.Vector(x, y, -16.0), unreal.Rotator(rng.uniform(-10, 10), rng.uniform(0, 360), rng.uniform(-10, 10)), unreal.Vector(sc, sc, sc * rng.uniform(0.7, 1.0)))
+        xf = unreal.Transform(unreal.Vector(x, y, -16.0), unreal.Rotator(roll=rng.uniform(-10, 10), pitch=rng.uniform(-10, 10), yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc * rng.uniform(0.7, 1.0)))
         if rng.random() < 0.55:
             rock_a_xforms.append(xf)
         else:
             rock_b_xforms.append(xf)
 
-    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksA", meshes_by_role.get("mossy_boulder_a"), rock_a_xforms, cast_shadow=True, no_collision=False)
-    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksB", meshes_by_role.get("mossy_boulder_b") or meshes_by_role.get("granite_boulder"), rock_b_xforms, cast_shadow=True, no_collision=False)
+    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksA", meshes_by_role.get("mossy_boulder_a"), rock_a_xforms, cast_shadow=True, no_collision=False, affect_df=True)
+    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksB", meshes_by_role.get("mossy_boulder_b") or meshes_by_role.get("granite_boulder"), rock_b_xforms, cast_shadow=True, no_collision=False, affect_df=True)
 
     # 5e. Extra atmospheric fallen mossy logs & twigs/grass clutter
     extra_logs: list[Any] = []
-    for _ in range(14):
+    for _ in range(12):
         x = rng.uniform(-4800.0, 4800.0)
         y = rng.uniform(-4800.0, 4800.0)
         if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 450.0 or abs(y - creek_center.y) < 350.0:
             continue
         sc = rng.uniform(0.8, 1.35)
-        extra_logs.append(unreal.Transform(unreal.Vector(x, y, -8.0), unreal.Rotator(rng.uniform(-4, 4), rng.uniform(0, 360), rng.uniform(-4, 4)), unreal.Vector(sc, sc, sc)))
-    spawn_hism_actor(actor_sub, "CC0_Forest_FallenLogs", log_b, extra_logs, cast_shadow=True, no_collision=True)
+        extra_logs.append(unreal.Transform(unreal.Vector(x, y, -8.0), unreal.Rotator(roll=rng.uniform(-4, 4), pitch=rng.uniform(-4, 4), yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
+    spawn_hism_actor(actor_sub, "CC0_Forest_FallenLogs", log_b, extra_logs, cast_shadow=True, no_collision=True, affect_df=True)
 
     grass_xforms: list[Any] = []
     debris_xforms: list[Any] = []
-    for _ in range(260):
+    for _ in range(120):
         x = rng.uniform(-5500.0, 5500.0)
         y = rng.uniform(-5500.0, 5500.0)
         if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 220.0 or abs(y - creek_center.y) < 240.0:
             continue
         sc = rng.uniform(0.8, 1.5)
-        xf = unreal.Transform(unreal.Vector(x, y, -3.0), unreal.Rotator(0, rng.uniform(0, 360), 0), unreal.Vector(sc, sc, sc))
+        xf = unreal.Transform(unreal.Vector(x, y, -3.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc))
         if rng.random() < 0.65:
             grass_xforms.append(xf)
         else:
             debris_xforms.append(xf)
-    spawn_hism_actor(actor_sub, "CC0_Forest_GrassClutter", meshes_by_role.get("forest_grass"), grass_xforms, cast_shadow=False, no_collision=True)
-    spawn_hism_actor(actor_sub, "CC0_Forest_BranchDebris", sticks_mesh, debris_xforms, cast_shadow=True, no_collision=True)
+    spawn_hism_actor(actor_sub, "CC0_Forest_GrassClutter", meshes_by_role.get("forest_grass"), grass_xforms, cast_shadow=False, no_collision=True, affect_df=False)
+    spawn_hism_actor(actor_sub, "CC0_Forest_BranchDebris", sticks_mesh, debris_xforms, cast_shadow=True, no_collision=True, affect_df=False)
 
     # 6. Back-Lit Volumetric Forest Lighting & Post-Process Rig (matching Gemini_Generated_Image.jpeg)
     def try_set(obj: Any, prop: str, val: Any) -> None:
@@ -949,8 +950,8 @@ def dress_combat_gym(
 
     sun = by_label.get("Sun_DirectionalLight")
     if sun:
-        # Low-angle warm morning sun piercing through the pine canopy toward the clearing
-        sun.set_actor_rotation(unreal.Rotator(-24.0, 26.0, 0.0), False)
+        # Low-angle warm morning sun shining DOWNWARD (-28 deg pitch) through the pine canopy
+        sun.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-28.0, yaw=32.0), False)
         dl = sun.get_component_by_class(unreal.DirectionalLightComponent)
         if dl:
             try_set(dl, "intensity", 8.5)
