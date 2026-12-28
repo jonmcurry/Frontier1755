@@ -7,3 +7,4 @@ Saved/
 .vscode/
 *.xcworkspace
 *.sln
+.DS_Store
