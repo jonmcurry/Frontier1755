@@ -776,6 +776,27 @@ def dress_combat_gym(
                 comp.set_material(0, water_mat)
 
     # 3. Dress Campfire_CombatGym with photoreal CC0 stone ring & crossed firewood
+    def unit_scale(mesh: Any, target_max_cm: float) -> float:
+        if not mesh:
+            return 1.0
+        b = mesh.get_bounding_box()
+        ext = b.max - b.min
+        max_dim = max(float(ext.x), float(ext.y), float(ext.z), 1.0)
+        return target_max_cm / max_dim
+
+    s_stone = unit_scale(meshes_by_role.get("campfire_stone"), 36.0)
+    s_sticks = unit_scale(meshes_by_role.get("campfire_sticks_debris"), 75.0)
+    s_log_a = unit_scale(meshes_by_role.get("fallen_log_a"), 420.0)
+    s_log_b = unit_scale(meshes_by_role.get("fallen_log_b") or meshes_by_role.get("fallen_log_a"), 420.0)
+    s_fir = unit_scale(meshes_by_role.get("canopy_spruce"), 1800.0)
+    s_pine = unit_scale(meshes_by_role.get("canopy_pine"), 1800.0)
+    s_sap = unit_scale(meshes_by_role.get("sapling_spruce"), 500.0)
+    s_shrub = unit_scale(meshes_by_role.get("woodland_shrub"), 160.0)
+    s_fern = unit_scale(meshes_by_role.get("fern_cluster"), 130.0)
+    s_rock_a = unit_scale(meshes_by_role.get("mossy_boulder_a"), 240.0)
+    s_rock_b = unit_scale(meshes_by_role.get("mossy_boulder_b") or meshes_by_role.get("granite_boulder"), 240.0)
+    s_grass = unit_scale(meshes_by_role.get("forest_grass"), 70.0)
+
     campfire_actor = by_label.get("Campfire_CombatGym")
     campfire_loc = campfire_actor.get_actor_location() if campfire_actor else unreal.Vector(0.0, -400.0, 0.0)
     stone_mesh = meshes_by_role.get("campfire_stone")
@@ -786,8 +807,8 @@ def dress_combat_gym(
             ang = (i / 12.0) * math.tau
             r = 62.0 + (i % 3) * 4.5
             loc = unreal.Vector(campfire_loc.x + math.cos(ang) * r, campfire_loc.y + math.sin(ang) * r, campfire_loc.z - 4.0)
-            rot = unreal.Rotator(random.uniform(-8, 8), math.degrees(ang) + random.uniform(-25, 25), random.uniform(-8, 8))
-            sc = random.uniform(0.32, 0.44)
+            rot = unreal.Rotator(roll=random.uniform(-8, 8), pitch=random.uniform(-8, 8), yaw=math.degrees(ang) + random.uniform(-25, 25))
+            sc = s_stone * random.uniform(0.85, 1.15)
             ring_xforms.append(unreal.Transform(loc, rot, unreal.Vector(sc, sc, sc * 0.78)))
         spawn_hism_actor(actor_sub, "CC0_Campfire_StoneRing", stone_mesh, ring_xforms, cast_shadow=True, no_collision=True)
 
@@ -796,8 +817,9 @@ def dress_combat_gym(
         for i in range(5):
             ang = (i / 5.0) * math.tau + 0.3
             loc = unreal.Vector(campfire_loc.x + math.cos(ang) * 14.0, campfire_loc.y + math.sin(ang) * 14.0, campfire_loc.z + 8.0)
-            rot = unreal.Rotator(random.uniform(16, 28), math.degrees(ang), random.uniform(-12, 12))
-            wood_xforms.append(unreal.Transform(loc, rot, unreal.Vector(0.45, 0.45, 0.45)))
+            rot = unreal.Rotator(roll=random.uniform(-12, 12), pitch=random.uniform(16, 28), yaw=math.degrees(ang))
+            sc = s_sticks
+            wood_xforms.append(unreal.Transform(loc, rot, unreal.Vector(sc, sc, sc)))
         spawn_hism_actor(actor_sub, "CC0_Campfire_Firewood", sticks_mesh, wood_xforms, cast_shadow=True, no_collision=True)
 
     # 4. Dress VaultLog_60cm / 90cm / 120cm with CC0 mossy fallen trunks (visual overlay, gameplay triggers intact)
@@ -812,7 +834,7 @@ def dress_combat_gym(
             # Keep original collision box active, make visual proxy hidden in game
             for comp in va.get_components_by_class(unreal.StaticMeshComponent):
                 comp.set_editor_property("hidden_in_game", True)
-            log_xforms.append(unreal.Transform(unreal.Vector(loc.x, loc.y, loc.z - 12.0), rot, unreal.Vector(1.05, 1.05, 1.05)))
+            log_xforms.append(unreal.Transform(unreal.Vector(loc.x, loc.y, loc.z - 12.0), rot, unreal.Vector(s_log_a, s_log_a, s_log_a)))
     if log_a and log_xforms:
         spawn_hism_actor(actor_sub, "CC0_VaultLogs_Visual", log_a, log_xforms, cast_shadow=True, no_collision=True)
 
@@ -836,12 +858,12 @@ def dress_combat_gym(
         yaw = rng.uniform(0.0, 360.0)
         tilt_x = rng.uniform(-2.5, 2.5)
         tilt_y = rng.uniform(-2.5, 2.5)
-        sc = rng.uniform(0.95, 1.55)
-        xf = unreal.Transform(unreal.Vector(x, y, -18.0), unreal.Rotator(roll=tilt_x, pitch=tilt_y, yaw=yaw), unreal.Vector(sc, sc, sc * rng.uniform(0.95, 1.25)))
         if rng.random() < 0.65:
-            fir_xforms.append(xf)
+            sc = s_fir * rng.uniform(0.85, 1.25)
+            fir_xforms.append(unreal.Transform(unreal.Vector(x, y, -12.0), unreal.Rotator(roll=tilt_x, pitch=tilt_y, yaw=yaw), unreal.Vector(sc, sc, sc * rng.uniform(0.95, 1.20))))
         else:
-            pine_xforms.append(xf)
+            sc = s_pine * rng.uniform(0.85, 1.25)
+            pine_xforms.append(unreal.Transform(unreal.Vector(x, y, -12.0), unreal.Rotator(roll=tilt_x, pitch=tilt_y, yaw=yaw), unreal.Vector(sc, sc, sc * rng.uniform(0.95, 1.20))))
 
     spawn_hism_actor(actor_sub, "CC0_Forest_FirCanopy", meshes_by_role.get("canopy_spruce"), fir_xforms, cast_shadow=True, no_collision=False, affect_df=False)
     spawn_hism_actor(actor_sub, "CC0_Forest_PineCanopy", meshes_by_role.get("canopy_pine"), pine_xforms, cast_shadow=True, no_collision=False, affect_df=False)
@@ -854,12 +876,12 @@ def dress_combat_gym(
         y = rng.uniform(-8200.0, 8200.0)
         if in_inner_clearing(x, y) or near_creek(x, y):
             continue
-        sc = rng.uniform(0.85, 1.4)
-        xf = unreal.Transform(unreal.Vector(x, y, -6.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc))
         if rng.random() < 0.55:
-            sap_xforms.append(xf)
+            sc = s_sap * rng.uniform(0.85, 1.35)
+            sap_xforms.append(unreal.Transform(unreal.Vector(x, y, -4.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
         else:
-            shrub_xforms.append(xf)
+            sc = s_shrub * rng.uniform(0.85, 1.35)
+            shrub_xforms.append(unreal.Transform(unreal.Vector(x, y, -4.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
 
     spawn_hism_actor(actor_sub, "CC0_Forest_FirSaplings", meshes_by_role.get("sapling_spruce"), sap_xforms, cast_shadow=True, no_collision=True, affect_df=False)
     spawn_hism_actor(actor_sub, "CC0_Forest_Shrubs", meshes_by_role.get("woodland_shrub"), shrub_xforms, cast_shadow=True, no_collision=True, affect_df=False)
@@ -873,7 +895,7 @@ def dress_combat_gym(
             for _ in range(18):
                 fx = floc.x + rng.uniform(-320.0, 320.0)
                 fy = floc.y + rng.uniform(-320.0, 320.0)
-                sc = rng.uniform(1.0, 1.65)
+                sc = s_fern * rng.uniform(0.85, 1.35)
                 fern_xforms.append(unreal.Transform(unreal.Vector(fx, fy, -4.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
 
     for _ in range(90):
@@ -887,7 +909,7 @@ def dress_combat_gym(
             y = rng.uniform(-7500.0, 7500.0)
             if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 350.0 or abs(y - creek_center.y) < 280.0:
                 continue
-        sc = rng.uniform(0.85, 1.55)
+        sc = s_fern * rng.uniform(0.85, 1.35)
         fern_xforms.append(unreal.Transform(unreal.Vector(x, y, -4.0), unreal.Rotator(roll=rng.uniform(-5, 5), pitch=rng.uniform(-5, 5), yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
 
     spawn_hism_actor(actor_sub, "CC0_Forest_Ferns", meshes_by_role.get("fern_cluster"), fern_xforms, cast_shadow=True, no_collision=True, affect_df=False)
@@ -904,15 +926,16 @@ def dress_combat_gym(
             y = rng.uniform(-7200.0, 7200.0)
             if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 550.0:
                 continue
-        sc = rng.uniform(0.65, 1.75)
-        xf = unreal.Transform(unreal.Vector(x, y, -16.0), unreal.Rotator(roll=rng.uniform(-10, 10), pitch=rng.uniform(-10, 10), yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc * rng.uniform(0.7, 1.0)))
+        rot = unreal.Rotator(roll=rng.uniform(-10, 10), pitch=rng.uniform(-10, 10), yaw=rng.uniform(0, 360))
         if rng.random() < 0.55:
-            rock_a_xforms.append(xf)
+            sc = s_rock_a * rng.uniform(0.65, 1.35)
+            rock_a_xforms.append(unreal.Transform(unreal.Vector(x, y, -12.0), rot, unreal.Vector(sc, sc, sc * rng.uniform(0.7, 1.0))))
         else:
-            rock_b_xforms.append(xf)
+            sc = s_rock_b * rng.uniform(0.65, 1.35)
+            rock_b_xforms.append(unreal.Transform(unreal.Vector(x, y, -12.0), rot, unreal.Vector(sc, sc, sc * rng.uniform(0.7, 1.0))))
 
-    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksA", meshes_by_role.get("mossy_boulder_a"), rock_a_xforms, cast_shadow=True, no_collision=False, affect_df=True)
-    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksB", meshes_by_role.get("mossy_boulder_b") or meshes_by_role.get("granite_boulder"), rock_b_xforms, cast_shadow=True, no_collision=False, affect_df=True)
+    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksA", meshes_by_role.get("mossy_boulder_a"), rock_a_xforms, cast_shadow=True, no_collision=False, affect_df=False)
+    spawn_hism_actor(actor_sub, "CC0_Creek_MossyRocksB", meshes_by_role.get("mossy_boulder_b") or meshes_by_role.get("granite_boulder"), rock_b_xforms, cast_shadow=True, no_collision=False, affect_df=False)
 
     # 5e. Extra atmospheric fallen mossy logs & twigs/grass clutter
     extra_logs: list[Any] = []
@@ -921,9 +944,9 @@ def dress_combat_gym(
         y = rng.uniform(-4800.0, 4800.0)
         if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 450.0 or abs(y - creek_center.y) < 350.0:
             continue
-        sc = rng.uniform(0.8, 1.35)
+        sc = s_log_b * rng.uniform(0.8, 1.25)
         extra_logs.append(unreal.Transform(unreal.Vector(x, y, -8.0), unreal.Rotator(roll=rng.uniform(-4, 4), pitch=rng.uniform(-4, 4), yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
-    spawn_hism_actor(actor_sub, "CC0_Forest_FallenLogs", log_b, extra_logs, cast_shadow=True, no_collision=True, affect_df=True)
+    spawn_hism_actor(actor_sub, "CC0_Forest_FallenLogs", log_b, extra_logs, cast_shadow=True, no_collision=True, affect_df=False)
 
     grass_xforms: list[Any] = []
     debris_xforms: list[Any] = []
@@ -932,12 +955,12 @@ def dress_combat_gym(
         y = rng.uniform(-5500.0, 5500.0)
         if math.hypot(x - campfire_loc.x, y - campfire_loc.y) < 220.0 or abs(y - creek_center.y) < 240.0:
             continue
-        sc = rng.uniform(0.8, 1.5)
-        xf = unreal.Transform(unreal.Vector(x, y, -3.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc))
         if rng.random() < 0.65:
-            grass_xforms.append(xf)
+            sc = s_grass * rng.uniform(0.8, 1.35)
+            grass_xforms.append(unreal.Transform(unreal.Vector(x, y, -3.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
         else:
-            debris_xforms.append(xf)
+            sc = s_sticks * rng.uniform(0.8, 1.35)
+            debris_xforms.append(unreal.Transform(unreal.Vector(x, y, -3.0), unreal.Rotator(roll=0, pitch=0, yaw=rng.uniform(0, 360)), unreal.Vector(sc, sc, sc)))
     spawn_hism_actor(actor_sub, "CC0_Forest_GrassClutter", meshes_by_role.get("forest_grass"), grass_xforms, cast_shadow=False, no_collision=True, affect_df=False)
     spawn_hism_actor(actor_sub, "CC0_Forest_BranchDebris", sticks_mesh, debris_xforms, cast_shadow=True, no_collision=True, affect_df=False)
 
@@ -976,13 +999,13 @@ def dress_combat_gym(
     if fog:
         hf = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
         if hf:
-            try_set(hf, "fog_density", 0.016)
-            try_set(hf, "fog_height_falloff", 0.16)
+            try_set(hf, "fog_density", 0.0018)
+            try_set(hf, "fog_height_falloff", 0.25)
             try_set(hf, "fog_inscattering_luminance", unreal.LinearColor(0.56, 0.62, 0.58, 1.0))
             try_set(hf, "enable_volumetric_fog", True)
-            try_set(hf, "volumetric_fog_scattering_distribution", 0.68)
-            try_set(hf, "volumetric_fog_extinction_scale", 1.35)
-            try_set(hf, "volumetric_fog_distance", 9500.0)
+            try_set(hf, "volumetric_fog_scattering_distribution", 0.72)
+            try_set(hf, "volumetric_fog_extinction_scale", 0.35)
+            try_set(hf, "volumetric_fog_distance", 6000.0)
             try_set(hf, "volumetric_fog_albedo", unreal.Color(218, 224, 212, 255))
 
     # Unbound Cinematic Post-Process Volume
@@ -1000,10 +1023,8 @@ def dress_combat_gym(
     try_set(settings, "color_contrast", unreal.Vector4(1.06, 1.05, 1.04, 1.0))
     try_set(settings, "override_color_gain", True)
     try_set(settings, "color_gain", unreal.Vector4(1.03, 1.01, 0.96, 1.0))
-    try_set(settings, "override_auto_exposure_min_brightness", True)
-    try_set(settings, "auto_exposure_min_brightness", 0.35)
-    try_set(settings, "override_auto_exposure_max_brightness", True)
-    try_set(settings, "auto_exposure_max_brightness", 2.2)
+    try_set(settings, "override_auto_exposure_min_brightness", False)
+    try_set(settings, "override_auto_exposure_max_brightness", False)
     pp.set_editor_property("settings", settings)
 
     level_sub.save_current_level()
