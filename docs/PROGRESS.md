@@ -199,6 +199,11 @@
   - Imported `SK_Longhunter.fbx` (`SK_Longhunter`) and wired it onto `BP_PlayerCharacter`.
   - Dressed `Map_CombatGym.umap` with dense CC0 spruce/pine canopy, saplings, shrubs, creekside ferns, mossy boulders, fallen logs over `VaultLog_*`, stone-ring campfire + firewood, `SingleLayerWater` creek, back-lit `Sun_DirectionalLight`, Volumetric `ExponentialHeightFog`, and `PostProcess_FrontierCinematic`.
 - [x] **Minimalist HUD & Campfire Flicker (`FrontierHUD.h/.cpp`, `FrontierCampfireActor.h/.cpp`):** Restyled `AFrontierHUD` to a clean bottom-left `HP`/`POSTURE`/`STAMINA` panel (with optional `bShowExtendedTelemetry`) and added organic 30 Hz multi-sine firelight flicker to `AFrontierCampfireActor`.
+- [x] **Precision Scene Rebuild & Visual Verification (`Scripts/build_spruce_trees_obj.py`, `Scripts/rebuild_frontier_scene.py`, `Scripts/capture_combatgym_preview.py`):**
+  - Split-imported 12 multi-variant Poly Haven CC0 kits (`combine_meshes = False`, 1:1 scale) into `Content/Frontier1755/Art/CC0/SplitMeshes/` and generated 3 full-skirted conical Eastern spruce trees (`SM_Frontier_Spruce_A/B/C`) mapped to 2K photoscanned `pine_bark` + `fir_tree_01_twig` textures.
+  - Rebuilt & compiled Nanite-enabled master materials (`M_Frontier_CC0_FoliageMaster`, `M_Frontier_ForestGround_Auto`, `M_Frontier_Riverbed_Wet`, `M_Frontier_CreekWater_SLW` translucent shallow stream, `M_Frontier_CampfireAsh`, `M_Frontier_CampfireSmoke`).
+  - Fixed `BP_PlayerCharacter` so `SK_Longhunter` stands upright at `1.78×` scale (`178 cm`, `yaw = -90°`) using its 4K embroidered buckskin material (`tripo_mat_4afc0669`) with legacy blue coat/hat proxies hidden.
+  - Re-composed `Map_CombatGym.umap` along the true `+X` spawn vista (`PlayerStart` → stone-ring campfire with ash, embers & rising smoke → mossy fallen logs → shimmering shallow rocky creek → delicate creekside ferns & mossy boulders → well-spaced conical Eastern spruce forest) with balanced filmic exposure and verified `1920x1080` render (`Saved/Captures/CombatGym_Verify.png`) + `18/18` UE 5.9 automation tests passing (`EXIT CODE: 0`).
 
 ---
 
@@ -206,5 +211,5 @@
 All 4 vertical-slice milestones in `docs/04_VERTICAL_SLICE_BUILD_PLAN.md`, all 31 C++ header/source pairs, and all 4 Architecture Parity items in `docs/01_SYSTEM_ARCHITECTURE.md` are **`COMPLETE` (`0` engineering items remaining, `18/18` headless automation tests passing)**.
 
 ### External / Host-Dependent Follow-Ups
-- [ ] Configure `git remote add origin <REMOTE_URL>` + `git push` (with Git LFS enabled for `.uasset`/`.umap` files).
-- [ ] Wire `AnimBlueprint` + retargeted Mixamo locomotion/combat animations onto `SK_Longhunter` (`UFrontierAnimInstance`) and add Niagara campfire flame/smoke emitters.
+- [x] `git remote origin` configured (`https://github.com/jonmcurry/Frontier1755.git`) and pushed with Git LFS enabled for `.uasset`/`.umap` files.
+- [ ] Wire `AnimBlueprint` + retargeted Mixamo locomotion/combat animations onto `SK_Longhunter` (`UFrontierAnimInstance`), import optional sculpted Landscape relief (`Content/Frontier1755/Art/Terrain/`), and upgrade campfire smoke cards to animated Niagara flame/smoke emitters.
