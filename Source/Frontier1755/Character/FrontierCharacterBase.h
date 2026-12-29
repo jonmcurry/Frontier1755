@@ -18,7 +18,9 @@ class UFrontierMasteryComponent;
 class UFrontierMovementComponent;
 class UGameplayAbility;
 class UGameplayEffect;
+class UGroomComponent;
 class UMotionWarpingComponent;
+class UStaticMeshComponent;
 
 /**
  * Shared base character for Frontier1755 Player and Humanoid AI pawns.
@@ -34,6 +36,7 @@ public:
 	explicit AFrontierCharacterBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void BeginPlay() override;
 	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
@@ -64,6 +67,10 @@ public:
 	/** Enables FallbackCombatHitbox (ECC_PhysicsBody) only when GetMesh() has no SkeletalMesh asset assigned. */
 	UFUNCTION(BlueprintCallable, Category = "Frontier|Combat")
 	void RefreshCombatHitboxCollision();
+
+	/** Binds MetaHuman modular face, outfit, grooms, and colonial headgear to GetMesh() so mocap drives the entire character. */
+	UFUNCTION(BlueprintCallable, Category = "Frontier|Visuals")
+	void RefreshMetaHumanAttachment();
 
 	UFUNCTION(BlueprintPure, Category = "Frontier|Components")
 	UFrontierMovementComponent* GetFrontierMovementComponent() const;
@@ -139,6 +146,31 @@ protected:
 	/** Narrow ECC_PhysicsBody hitbox active only in greybox mode when GetMesh() lacks a USkeletalMesh asset. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Components")
 	TObjectPtr<UCapsuleComponent> FallbackCombatHitbox = nullptr;
+
+	/** Optional hyperrealistic MetaHuman Face SkeletalMesh driven by GetMesh() via LeaderPose. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<USkeletalMeshComponent> MetaHumanFaceMesh = nullptr;
+
+	/** Optional hyperrealistic MetaHuman Outfit SkeletalMesh driven by GetMesh() via LeaderPose. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<USkeletalMeshComponent> MetaHumanOutfitMesh = nullptr;
+
+	/** MetaHuman strand grooms bound directly to MetaHumanFaceMesh. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<UGroomComponent> MetaHumanHairGroom = nullptr;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<UGroomComponent> MetaHumanBeardGroom = nullptr;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<UGroomComponent> MetaHumanEyebrowsGroom = nullptr;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<UGroomComponent> MetaHumanEyelashesGroom = nullptr;
+
+	/** Optional 1755 colonial headgear (Tricorn, Redcoat Mitre, Ranger Hood) attached to the head bone. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Frontier|Visuals")
+	TObjectPtr<UStaticMeshComponent> ColonialHatMesh = nullptr;
 
 	bool bAbilitiesInitialized = false;
 	bool bIsAiming = false;

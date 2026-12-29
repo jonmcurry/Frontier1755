@@ -8,7 +8,9 @@
 #include "Combat/FrontierEquipmentComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Core/FrontierGameplayTags.h"
+#include "GroomComponent.h"
 #include "GAS/Abilities/GA_Dodge.h"
 #include "GAS/Abilities/GA_FireRanged.h"
 #include "GAS/Abilities/GA_IaijutsuDraw.h"
@@ -59,6 +61,41 @@ AFrontierCharacterBase::AFrontierCharacterBase(const FObjectInitializer& ObjectI
 	FallbackCombatHitbox->SetCollisionResponseToChannel(ECC_Trace_Ballistics, ECR_Block);
 	FallbackCombatHitbox->SetGenerateOverlapEvents(false);
 	RefreshCombatHitboxCollision();
+
+	// Modular hyperrealistic MetaHuman visual assembly (follows GetMesh() optical mocap automatically)
+	MetaHumanFaceMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("MetaHumanFaceMesh"));
+	MetaHumanFaceMesh->SetupAttachment(GetMesh());
+	MetaHumanFaceMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	MetaHumanFaceMesh->SetGenerateOverlapEvents(false);
+
+	MetaHumanOutfitMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("MetaHumanOutfitMesh"));
+	MetaHumanOutfitMesh->SetupAttachment(GetMesh());
+	MetaHumanOutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	MetaHumanOutfitMesh->SetGenerateOverlapEvents(false);
+
+	auto CreateFaceGroom = [this](const TCHAR* CompName) -> UGroomComponent*
+	{
+		UGroomComponent* Groom = CreateDefaultSubobject<UGroomComponent>(CompName);
+		Groom->SetupAttachment(MetaHumanFaceMesh);
+		Groom->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Groom->SetGenerateOverlapEvents(false);
+		return Groom;
+	};
+	MetaHumanHairGroom = CreateFaceGroom(TEXT("MetaHumanHairGroom"));
+	MetaHumanBeardGroom = CreateFaceGroom(TEXT("MetaHumanBeardGroom"));
+	MetaHumanEyebrowsGroom = CreateFaceGroom(TEXT("MetaHumanEyebrowsGroom"));
+	MetaHumanEyelashesGroom = CreateFaceGroom(TEXT("MetaHumanEyelashesGroom"));
+
+	ColonialHatMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ColonialHatMesh"));
+	ColonialHatMesh->SetupAttachment(GetMesh());
+	ColonialHatMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	ColonialHatMesh->SetGenerateOverlapEvents(false);
+}
+
+void AFrontierCharacterBase::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	RefreshMetaHumanAttachment();
 }
 
 UAbilitySystemComponent* AFrontierCharacterBase::GetAbilitySystemComponent() const
@@ -76,7 +113,40 @@ void AFrontierCharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 	RefreshCombatHitboxCollision();
+	RefreshMetaHumanAttachment();
 	InitializeAbilitySystem();
+}
+
+void AFrontierCharacterBase::RefreshMetaHumanAttachment()
+{
+	USkeletalMeshComponent* BodyMesh = GetMesh();
+	if (!BodyMesh)
+	{
+		return;
+	}
+
+	if (MetaHumanFaceMesh && MetaHumanFaceMesh->GetSkeletalMeshAsset() != nullptr)
+	{
+		// When ABP_Face is assigned, ABP_Face copies BodyMesh pose while preserving all FACIAL_* skull bones for Hair/Beard grooms.
+		if (MetaHumanFaceMesh->AnimClass == nullptr)
+		{
+			MetaHumanFaceMesh->SetLeaderPoseComponent(BodyMesh, true);
+		}
+		else
+		{
+			MetaHumanFaceMesh->SetLeaderPoseComponent(nullptr);
+		}
+	}
+
+	if (MetaHumanOutfitMesh && MetaHumanOutfitMesh->GetSkeletalMeshAsset() != nullptr)
+	{
+		MetaHumanOutfitMesh->SetLeaderPoseComponent(BodyMesh, true);
+	}
+
+	if (ColonialHatMesh && ColonialHatMesh->GetStaticMesh() != nullptr && BodyMesh->DoesSocketExist(TEXT("head")))
+	{
+		ColonialHatMesh->AttachToComponent(BodyMesh, FAttachmentTransformRules::KeepRelativeTransform, TEXT("head"));
+	}
 }
 
 void AFrontierCharacterBase::RefreshCombatHitboxCollision()

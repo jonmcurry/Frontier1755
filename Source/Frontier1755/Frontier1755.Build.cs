@@ -27,7 +27,8 @@ public class Frontier1755 : ModuleRules
 			"NavigationSystem",
 			"MotionWarping",
 			"Niagara",
-			"PhysicsCore"
+			"PhysicsCore",
+			"HairStrandsCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

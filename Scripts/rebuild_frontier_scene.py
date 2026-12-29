@@ -1275,21 +1275,10 @@ def compose_combat_gym(
             try_set(dl, "enable_light_shaft_bloom", True)
             try_set(dl, "light_shaft_bloom_scale", 0.32)
             try_set(dl, "atmosphere_sun_light", True)
+            try_set(dl, "forward_shading_priority", 1)
 
-    # Soft woodland canopy sky-bounce fill (0.68 lifts spruce boughs & buckskin back into rich misty daylight!)
-    fill_actor = actor_sub.spawn_actor_from_class(
-        unreal.DirectionalLight,
-        unreal.Vector(0.0, 0.0, 500.0),
-        unreal.Rotator(roll=0.0, pitch=-52.0, yaw=-15.0),
-    )
-    fill_actor.set_actor_label("CC0_WoodlandSkyFill")
-    fdl = fill_actor.get_component_by_class(unreal.DirectionalLightComponent)
-    if fdl:
-        try_set(fdl, "intensity", 0.68)
-        try_set(fdl, "light_color", unreal.Color(178, 198, 174, 255))
-        try_set(fdl, "cast_shadows", False)
-        try_set(fdl, "atmosphere_sun_light", False)
-        try_set(fdl, "volumetric_scattering_intensity", 0.0)
+    # Single DirectionalLight only (prevents UE5 ForwardShadingPriority on-screen warning banner);
+    # Ambient_SkyLight + Lumen GI provide natural woodland canopy bounce light cleanly.
 
     skylight = by_label.get("Ambient_SkyLight")
     if skylight:

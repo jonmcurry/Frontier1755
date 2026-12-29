@@ -111,6 +111,32 @@ void AFrontierWeaponActor::AttachToCharacterSocket(USceneComponent* InTargetPare
 	if (bHasNamedSocket)
 	{
 		AttachToComponent(InTargetParent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, InSocketName);
+		// Natural grip alignment when attaching directly onto UE5 Mannequin / MetaHuman hand bones
+		if (InSocketName == TEXT("hand_r"))
+		{
+			SetActorRelativeTransform(FTransform(FRotator(0.0f, 90.0f, 0.0f), FVector(-8.0f, 4.0f, 2.0f)));
+		}
+		else if (InSocketName == TEXT("hand_l"))
+		{
+			SetActorRelativeTransform(FTransform(FRotator(0.0f, -90.0f, 0.0f), FVector(8.0f, -4.0f, 2.0f)));
+		}
+		return;
+	}
+
+	// Native UE5 / MetaHuman bone fallback for back-sling and hip-belt weapon sockets
+	if ((InSocketName == TEXT("spine_rifle") || InSocketName == TEXT("spine_bow")) && InTargetParent->DoesSocketExist(TEXT("spine_03")))
+	{
+		AttachToComponent(InTargetParent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("spine_03"));
+		const float RollSign = (InSocketName == TEXT("spine_rifle")) ? 1.0f : -1.0f;
+		SetActorRelativeTransform(FTransform(FRotator(52.0f * RollSign, 90.0f, 0.0f), FVector(0.0f, -16.0f, -6.0f)));
+		return;
+	}
+
+	if ((InSocketName == TEXT("pelvis_l") || InSocketName == TEXT("pelvis_r")) && InTargetParent->DoesSocketExist(TEXT("pelvis")))
+	{
+		AttachToComponent(InTargetParent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("pelvis"));
+		const float SideSign = (InSocketName == TEXT("pelvis_r")) ? 1.0f : -1.0f;
+		SetActorRelativeTransform(FTransform(FRotator(-22.0f, 90.0f, 0.0f), FVector(2.0f, 18.0f * SideSign, -4.0f)));
 		return;
 	}
 
